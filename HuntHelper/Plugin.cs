@@ -44,6 +44,9 @@ namespace HuntHelper
         private IpcSystem IpcSystem { get; init; }
 
         public static ICallGateSubscriber<uint, byte, bool> TeleportIpc { get; private set; }
+        // 型別須與 Lifestream 的 IPCProvider.Teleport(uint, byte) -> bool 逐字一致（同名改型別＝IpcTypeMismatchError）。
+        public static ICallGateSubscriber<uint, byte, bool> LifestreamTeleportIpc { get; private set; }
+        public static IChatGui ChatGui { get; private set; }
         public static string PluginDir { get; set; } = string.Empty;
 
         private DebugUI DebugUI { get; set; }
@@ -97,6 +100,8 @@ namespace HuntHelper
 
             IpcSystem = new IpcSystem(pluginInterface, framework, TrainManager, HuntManager);
             TeleportIpc = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Teleport");
+            LifestreamTeleportIpc = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Lifestream.Teleport");
+            ChatGui = chatGui;
 
             CommandManager.AddHandler(MapWindowCommand, new CommandInfo(HuntMapCommand) { HelpMessage = GuiResources.PluginText["/hh helpmessage"] });
             CommandManager.AddHandler(MapWindowPresetOne, new CommandInfo(ApplyPresetOneCommand) { HelpMessage = GuiResources.PluginText["/hh1 helpmessage"] });

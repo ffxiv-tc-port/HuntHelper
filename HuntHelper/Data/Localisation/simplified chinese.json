@@ -196,9 +196,10 @@
 		"OpenUIWhenIPCImport": "Open the train UI when importing from another plugin",
 
 
-		"TeleportWindowTitle": "未找到Teleporter插件",
-		"TeleportWindowMessage": "传送功能依赖Pohky的Teleporter插件。请通过/xlplugins安装或者取消传送选项。",
+		"TeleportWindowTitle": "未找到传送插件",
+		"TeleportWindowMessage": "传送功能需要 Lifestream 插件（或 Pohky 的 Teleporter 插件）。请通过/xlplugins安装或者取消传送选项。",
 		"TeleportWindowButton": "懂了",
+		"TeleportRefused": "Lifestream 没有发出传送（可能正在战斗、咏唱，或尚未共鸣该以太之光）。",
 
 
 		"DeleteWindowTitle": "删除",

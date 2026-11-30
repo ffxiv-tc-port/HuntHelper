@@ -196,9 +196,10 @@
 		"OpenUIWhenIPCImport": "從其他插件匯入時開啟列車視窗",
 
 
-		"TeleportWindowTitle": "找不到 Teleporter 插件",
-		"TeleportWindowMessage": "傳送功能需要 Pohky 的 Teleporter 插件。\n請透過 /xlplugins 安裝，或取消勾選傳送選項。",
+		"TeleportWindowTitle": "找不到傳送插件",
+		"TeleportWindowMessage": "傳送功能需要 Lifestream 插件（或 Pohky 的 Teleporter 插件）。\n請透過 /xlplugins 安裝，或取消勾選傳送選項。",
 		"TeleportWindowButton": "好的好的",
+		"TeleportRefused": "Lifestream 沒有送出傳送（可能正在戰鬥、詠唱，或還沒共鳴這個乙太之光）。",
 
 
 		"DeleteWindowTitle": "刪除",

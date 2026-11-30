@@ -1,4 +1,5 @@
 ﻿using Dalamud.Plugin.Ipc.Exceptions;
+using HuntHelper.Gui.Resource;
 using HuntHelper.Managers.Hunts.Models;
 using System.Collections.Generic;
 using System.Linq;
@@ -236,13 +237,23 @@ public unsafe class TeleportManager
     {
         var aeth = GetNearestAetheryte(mob.TerritoryID, mob.Position);
         if (aeth == null) return;
+        var id = ((AetheryteData)aeth).AetheryteID;
+        var sub = ((AetheryteData)aeth).SubIndex;
+        // Lifestream 優先，只有它沒載入才退回 Teleporter；回 false＝載入了但這次做不到（原因 Lifestream 自己記 log），不改走 Teleporter。
         try
         {
-            Plugin.TeleportIpc.InvokeFunc(((AetheryteData)aeth).AetheryteID, ((AetheryteData)aeth).SubIndex);
+            if (!Plugin.LifestreamTeleportIpc.InvokeFunc(id, sub))
+                Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["TeleportRefused"]);
+            return;
+        }
+        catch (IpcNotReadyError) { }
+        try
+        {
+            Plugin.TeleportIpc.InvokeFunc(id, sub);
         }
         catch (IpcNotReadyError)
         {
-            PluginLog.Error("Teleport IPC not found. Must have Teleporter Plugin installed to use this feature.");
+            PluginLog.Error("Teleport IPC not found. Must have Lifestream or Teleporter Plugin installed to use this feature.");
             TeleportPluginNotFound = true;
         }
     }
