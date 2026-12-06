@@ -199,6 +199,7 @@
 		"TeleportWindowMessage": "Teleporting requires the Lifestream plugin (or the Teleporter Plugin by Pohky).\nPlease install one via /xlplugins or uncheck teleport options.",
 		"TeleportWindowButton": "okey-dokey",
 		"TeleportRefused": "Lifestream did not teleport (you may be in combat, casting, or not attuned to that aetheryte).",
+		"TeleportFailed": "Teleport failed: the teleport plugin reported an error. See /xllog for details.",
 
 
 		"DeleteWindowTitle": "Delete",

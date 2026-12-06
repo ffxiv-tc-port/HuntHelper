@@ -169,6 +169,8 @@ namespace HuntHelper.Gui
 
 
         private bool _enableBackgroundScan = false;
+        // 本場暫停（繪製例外後設），不寫回設定；使用者重新勾選背景掃描即解除。
+        private bool _backgroundScanSuspended = false;
 
         //window bools
         private bool _showOptionsWindow = true;
@@ -199,6 +201,16 @@ namespace HuntHelper.Gui
         {
             get => _mapVisible;
             set => _mapVisible = value;
+        }
+
+        public bool BackgroundScanActive => _enableBackgroundScan && !_backgroundScanSuspended;
+
+        /// <summary>暫停本場背景掃描；原本就沒在掃回 false。</summary>
+        public bool SuspendBackgroundScanForSession()
+        {
+            if (!BackgroundScanActive) return false;
+            _backgroundScanSuspended = true;
+            return true;
         }
 
         private bool _settingsVisible = false;
@@ -505,7 +517,7 @@ namespace HuntHelper.Gui
 
             if (!MapVisible)
             {
-                if (_enableBackgroundScan) UpdateMobInfo();
+                if (BackgroundScanActive) UpdateMobInfo();
                 return;
             }
 
@@ -707,6 +719,7 @@ namespace HuntHelper.Gui
                     if (ImGui.Checkbox(GuiResources.MapGuiText["BackgroundScanCheckbox"], ref _enableBackgroundScan))
                     {
                         _configuration.EnableBackgroundScan = _enableBackgroundScan;
+                        _backgroundScanSuspended = false;
                     }
 
                     ImGuiUtil.ImGui_HoveredToolTip(GuiResources.MapGuiText["BackgroundScanCheckboxToolTip"]);

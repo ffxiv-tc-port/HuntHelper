@@ -200,6 +200,7 @@
 		"TeleportWindowMessage": "传送功能需要 Lifestream 插件（或 Pohky 的 Teleporter 插件）。请通过/xlplugins安装或者取消传送选项。",
 		"TeleportWindowButton": "懂了",
 		"TeleportRefused": "Lifestream 没有发出传送（可能正在战斗、咏唱，或尚未共鸣该以太之光）。",
+		"TeleportFailed": "传送失败：传送插件回报了错误，详情请看 /xllog。",
 
 
 		"DeleteWindowTitle": "删除",

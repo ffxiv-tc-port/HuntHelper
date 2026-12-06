@@ -1,6 +1,7 @@
 ﻿using Dalamud.Plugin.Ipc.Exceptions;
 using HuntHelper.Gui.Resource;
 using HuntHelper.Managers.Hunts.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -240,6 +241,7 @@ public unsafe class TeleportManager
         var id = ((AetheryteData)aeth).AetheryteID;
         var sub = ((AetheryteData)aeth).SubIndex;
         // Lifestream 優先，只有它沒載入才退回 Teleporter；回 false＝載入了但這次做不到（原因 Lifestream 自己記 log），不改走 Teleporter。
+        // 對方處理器擲的例外會包成 TargetInvocationException 穿回來；在繪製路徑上被叫，一律接住。
         try
         {
             if (!Plugin.LifestreamTeleportIpc.InvokeFunc(id, sub))
@@ -247,6 +249,11 @@ public unsafe class TeleportManager
             return;
         }
         catch (IpcNotReadyError) { }
+        catch (Exception ex)
+        {
+            ReportTeleportFailure("Lifestream", ex);
+            return;
+        }
         try
         {
             Plugin.TeleportIpc.InvokeFunc(id, sub);
@@ -256,6 +263,17 @@ public unsafe class TeleportManager
             PluginLog.Error("Teleport IPC not found. Must have Lifestream or Teleporter Plugin installed to use this feature.");
             TeleportPluginNotFound = true;
         }
+        catch (Exception ex)
+        {
+            ReportTeleportFailure("Teleporter", ex);
+        }
+    }
+
+    private static void ReportTeleportFailure(string plugin, Exception ex)
+    {
+        var inner = ex.InnerException ?? ex;
+        PluginLog.Information($"[傳送] {plugin} 傳送 IPC 擲例外：{inner.GetType().Name}: {inner.Message}");
+        Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["TeleportFailed"]);
     }
 
     public AetheryteData? GetNearestAetheryte(uint territoryID, Vector2 mobPosition)

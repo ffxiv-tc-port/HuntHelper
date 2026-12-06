@@ -10,6 +10,7 @@ using HuntHelper.Managers.Hunts;
 using HuntHelper.Managers.MapData;
 using HuntHelper.Utilities;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace HuntHelper
@@ -184,8 +185,12 @@ namespace HuntHelper
         private void CounterWindowCommand(string _, string __) => CounterUI.WindowVisible = !CounterUI.WindowVisible;
         private void SpawnPointWindowCommand(string _, string __) => SpawnPointFinderUI.WindowVisible = !SpawnPointFinderUI.WindowVisible;
 
+        private readonly HashSet<string> _loggedDrawErrors = new();
+
+        // 例外在這裡吞掉＝從 Dalamud 看是正常返回，沒人回收已推的樣式與沒 End 的視窗 ⇒ 自己收回進入前的深度。
         private void DrawUI()
         {
+            var depths = ImGuiRecovery.Capture();
             try
             {
                 MapUi.Draw();
@@ -199,8 +204,23 @@ namespace HuntHelper
             }
             catch (Exception e)
             {
-                PluginLog.Error(e.Message);
-                if (e.StackTrace != null) PluginLog.Error(e.StackTrace);
+                try
+                {
+                    ImGuiRecovery.Unwind(depths);
+                }
+                catch (Exception unwindEx)
+                {
+                    PluginLog.Information($"[繪製] 收回 ImGui 狀態時又出錯：{unwindEx.Message}");
+                }
+
+                if (_loggedDrawErrors.Add($"{e.GetType().FullName}: {e.Message}"))
+                    PluginLog.Error(e, "Draw failed, all HuntHelper windows closed: {Message}", e.Message);
+                else
+                    PluginLog.Debug($"[繪製] 同一個例外再次發生（已記過）：{e.GetType().Name}: {e.Message}");
+
+                if (MapUi.SuspendBackgroundScanForSession())
+                    PluginLog.Information("[繪製] 繪製時發生例外，本場已暫停背景掃描；在地圖選項重新勾選背景掃描即可恢復。");
+
                 MapUi.MapVisible = false;
                 Configuration.MapWindowVisible = false;
                 HuntTrainUI.HuntTrainWindowVisible = false;
