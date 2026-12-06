@@ -14,7 +14,6 @@ public static class Constants
 
     public const string translateUrl = "https://github.com/img02/HuntHelper/tree/main/Translate";
     public const string translateUrlCrowdIn = "https://crowdin.com/project/hunthelper";
-    public const string kofiUrl = "https://ko-fi.com/img123";
 
     #region English
     //en

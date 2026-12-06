@@ -743,8 +743,6 @@ namespace HuntHelper.Gui
                     ImGuiUtil.ImGui_HelpMarker(GuiResources.MapGuiText["LoadedHuntDataButtonToolTip"]);
                     DrawDataBaseWindow();
 
-                    GimmeMoney.GimmeMoney.drawDonoButton();
-
                     /*ImGui.TextUnformatted($"{ImGui.GetWindowSize()}");
                     ImGui.TextUnformatted($"{ImGui.GetContentRegionAvail()}");*/
 

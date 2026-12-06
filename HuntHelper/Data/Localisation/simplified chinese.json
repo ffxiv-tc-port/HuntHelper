@@ -10,7 +10,6 @@
 		"/hhna helpmessage": "发送狩猎车的下一站最近传送水晶至聊天",
 		"/hhc helpmessage": "计数器窗口 -- 面相农怪触发的S",
 		"/hhr helpmessage": "刷新点追踪窗口",
-		"dono": "如果你认为本插件有用并想提供支持",
 		"NewExpansionPromptTitle": "新资料片，你哪位？",
 		"NewExpansionPromptMessage": "是否提交找到的刷新点，协助制作 **INSERT EXPANSION NAME HERE** 的狩猎地图图片？\n（这是 HuntHelper 的提示哦）",
 		"NewExpansionPromptYesButton": "是，不要再显示这个消息",
