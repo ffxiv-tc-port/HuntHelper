@@ -151,14 +151,18 @@ public class TrainManager : IDisposable
 
     public void Import(string importCode)
     {
-        var temp = ExportImport.Import(importCode, ImportedTrain);
+        var temp = ExportImport.Import(importCode, new List<HuntTrainMob>());
         Import(temp);
     }
 
+    // 匯入碼可以是 [null]：先濾掉 null，否則 LocaliseMobNames 在繪製路徑上擲例外。
     public void Import(IList<HuntTrainMob> trainMobs)
     {
         ImportedTrain.Clear(); //should be empty already
-        ImportedTrain.AddRange(trainMobs);
+        var valid = trainMobs.Where(m => m != null).ToList();
+        if (valid.Count != trainMobs.Count)
+            PluginLog.Information($"[匯入] 列車匯入碼有 {trainMobs.Count - valid.Count} 筆空資料，已略過。");
+        ImportedTrain.AddRange(valid);
         MapHelpers.LocaliseMobNames(ImportedTrain);
     }
 

@@ -878,9 +878,14 @@ public class HuntManager : IDisposable
                 DownloadErrors.Add(ex.Message);
             }
 
-            //use spawnpoint data to get map names and generate urls.. coz lazy to retype
-            var names = spawnpointdata.Select(x => x.MapName).ToList();
-            var urls = names.Select(n => n = Constants.BaseImageUrl + n.Replace(" ", "_") + "-data.jpg").ToList();
+            // 檔名只用內建對照表（以 MapID 查）；資料裡的 MapName 不當網址與檔名的來源。
+            var names = new List<string>();
+            foreach (var mapId in spawnpointdata.Select(x => x.MapID))
+            {
+                if (MapHelpers.TryGetEnglishTerritoryName(mapId, out var name)) names.Add(name);
+                else DownloadErrors.Add($"No image name for map {mapId}");
+            }
+            var urls = names.Select(n => Constants.BaseImageUrl + n.Replace(" ", "_") + "-data.jpg").ToList();
 
             //then async download each image and save to file
             var downloader = new ImageDownloader(urls, ImageFolderPath);

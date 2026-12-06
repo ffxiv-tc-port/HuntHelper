@@ -67,6 +67,10 @@ public class MapHelpers
         return DataManager.Excel.GetSheet<PlaceName>(Language.English).GetRowOrDefault(row)?.Name.ToString() ?? "location not found";
     }
 
+    /// <summary>內建對照表的英文區域名（與底圖檔名一致）；不在表上回 false。</summary>
+    public static bool TryGetEnglishTerritoryName(uint territoryID, out string name) =>
+        TerritoryToEnglish.TryGetValue(territoryID, out name!);
+
     public static uint GetMapID(uint territoryID) //createmaplink doesn't work with "Mor Dhona" :(
     {
         return DataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(territoryID)?.Map.RowId ?? 0;

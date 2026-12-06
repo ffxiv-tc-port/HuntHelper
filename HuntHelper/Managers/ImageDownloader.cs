@@ -41,13 +41,20 @@ public class ImageDownloader
 
         try
         {
+            // 只寫進底圖資料夾本身：檔名不可帶目錄、正規化後也不可跳出資料夾。
+            var folder = Path.GetFullPath(_savePath);
+            var target = Path.GetFullPath(Path.Combine(folder, filename));
+            if (Path.GetFileName(filename) != filename ||
+                !string.Equals(Path.GetDirectoryName(target)?.TrimEnd(Path.DirectorySeparatorChar), folder.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                return $"Skipped invalid file name: {filename}";
+
             using var httpc = new HttpClient();
             var res = await httpc.GetAsync(url);
             //res.EnsureSuccessStatusCode(); //throws if fail
             if (!res.IsSuccessStatusCode) return $"Failed to download: {filename}";
 
             var content = await res.Content.ReadAsByteArrayAsync();
-            await File.WriteAllBytesAsync(_savePath + filename, content);
+            await File.WriteAllBytesAsync(target, content);
             return string.Empty;
         }
         catch (Exception e)

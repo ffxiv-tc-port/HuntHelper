@@ -179,19 +179,47 @@ public class MapDataManager
         });
     }
 
+    /// <summary>
+    /// 解析匯入碼；整批先驗過（每張地圖本機都有、出現點數相同、沒有空資料）才放進 <see cref="ImportedList"/>，
+    /// 有任何一筆不合＝整批不匯入（匯入視窗顯示「沒有可匯入的資料」），本機資料不動。
+    /// </summary>
     public void Import(string importCode)
     {
         ImportedList.Clear();
-        var tempList = ExportImport.Import(importCode, ImportedList);
-        if (tempList.Count > 0) ImportedList.AddRange(tempList);
+        var tempList = ExportImport.Import(importCode, new List<MapSpawnPoints>());
+        if (tempList.Count == 0) return;
+
+        foreach (var msp in tempList)
+        {
+            var reason = ValidateImported(msp);
+            if (reason == null) continue;
+            PluginLog.Information($"[匯入] 出現點匯入碼不符合本機資料，整批不匯入：{reason}");
+            return;
+        }
+        ImportedList.AddRange(tempList);
     }
 
+    private string? ValidateImported(MapSpawnPoints? msp)
+    {
+        if (msp?.Positions == null) return "空資料";
+        if (msp.Positions.Any(p => p == null)) return $"地圖 {msp.MapID} 有空的出現點";
+        var local = SpawnPointsList.FirstOrDefault(m => m.MapID == msp.MapID);
+        if (local == null) return $"本機沒有地圖 {msp.MapID}";
+        if (local.Positions.Count != msp.Positions.Count)
+            return $"地圖 {msp.MapID} 出現點數不同（本機 {local.Positions.Count}、匯入 {msp.Positions.Count}）";
+        return null;
+    }
+
+    // 只取記錄狀態與已佔用旗標；地圖名稱與座標一律用本機出貨資料（名稱會用來組底圖下載網址與檔名）。
     public void ImportOverwrite()
     {
         foreach (var msp in ImportedList)
         {
-            var index = SpawnPointsList.FindIndex(item => item.MapID == msp.MapID);
-            SpawnPointsList[index] = msp;
+            var local = SpawnPointsList.FirstOrDefault(item => item.MapID == msp.MapID);
+            if (local == null) continue;
+            local.Recording = msp.Recording;
+            var count = Math.Min(local.Positions.Count, msp.Positions.Count);
+            for (var i = 0; i < count; i++) local.Positions[i].Taken = msp.Positions[i].Taken;
         }
         ImportedList.Clear();
     }
@@ -200,9 +228,11 @@ public class MapDataManager
     {
         foreach (var msp in ImportedList)
         {
-            var index = SpawnPointsList.FindIndex(item => item.MapID == msp.MapID);
-            var toUpdate = SpawnPointsList[index].Positions;
-            for (int i = 0; i < msp.Positions.Count; i++)
+            var local = SpawnPointsList.FirstOrDefault(item => item.MapID == msp.MapID);
+            if (local == null) continue;
+            var toUpdate = local.Positions;
+            var count = Math.Min(toUpdate.Count, msp.Positions.Count);
+            for (int i = 0; i < count; i++)
             {   //update new taken positions
                 if (msp.Positions[i].Taken) toUpdate[i].Taken = true;
             }
