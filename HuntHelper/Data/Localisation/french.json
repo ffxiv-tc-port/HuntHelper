@@ -200,6 +200,7 @@
 		"TeleportWindowButton": "okey-dokey",
 		"TeleportRefused": "Lifestream did not teleport (you may be in combat, casting, or not attuned to that aetheryte).",
 		"TeleportFailed": "Teleport failed: the teleport plugin reported an error. See /xllog for details.",
+		"AetheryteNotFound": "No aetheryte data for this zone, so there is nowhere to teleport to.",
 
 
 		"DeleteWindowTitle": "Delete",

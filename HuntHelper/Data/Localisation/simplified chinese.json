@@ -201,6 +201,7 @@
 		"TeleportWindowButton": "懂了",
 		"TeleportRefused": "Lifestream 没有发出传送（可能正在战斗、咏唱，或尚未共鸣该以太之光）。",
 		"TeleportFailed": "传送失败：传送插件回报了错误，详情请看 /xllog。",
+		"AetheryteNotFound": "这个区域没有以太之光资料，无法传送。",
 
 
 		"DeleteWindowTitle": "删除",

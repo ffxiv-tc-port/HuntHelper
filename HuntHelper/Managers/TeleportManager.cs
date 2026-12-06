@@ -237,7 +237,11 @@ public unsafe class TeleportManager
     public void TeleportToHunt(HuntTrainMob mob)
     {
         var aeth = GetNearestAetheryte(mob.TerritoryID, mob.Position);
-        if (aeth == null) return;
+        if (aeth == null)
+        {
+            ReportAetheryteNotFound(mob.TerritoryID);
+            return;
+        }
         var id = ((AetheryteData)aeth).AetheryteID;
         var sub = ((AetheryteData)aeth).SubIndex;
         // Lifestream 優先，只有它沒載入才退回 Teleporter；回 false＝載入了但這次做不到（原因 Lifestream 自己記 log），不改走 Teleporter。
@@ -267,6 +271,13 @@ public unsafe class TeleportManager
         {
             ReportTeleportFailure("Teleporter", ex);
         }
+    }
+
+    /// <summary>內建乙太之光表沒有這個區域時的提示（表是寫死的，新區域要手動補）。</summary>
+    public static void ReportAetheryteNotFound(uint territoryId)
+    {
+        PluginLog.Information($"[傳送] 內建乙太之光表沒有區域 {territoryId}。");
+        Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["AetheryteNotFound"]);
     }
 
     private static void ReportTeleportFailure(string plugin, Exception ex)

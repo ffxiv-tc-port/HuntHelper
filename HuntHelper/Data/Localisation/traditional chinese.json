@@ -201,6 +201,7 @@
 		"TeleportWindowButton": "好的好的",
 		"TeleportRefused": "Lifestream 沒有送出傳送（可能正在戰鬥、詠唱，或還沒共鳴這個乙太之光）。",
 		"TeleportFailed": "傳送失敗：傳送插件回報了錯誤，詳情請看 /xllog。",
+		"AetheryteNotFound": "這個區域沒有乙太之光資料，無法傳送。",
 
 
 		"DeleteWindowTitle": "刪除",

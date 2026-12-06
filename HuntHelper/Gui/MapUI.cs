@@ -197,6 +197,8 @@ namespace HuntHelper.Gui
         private Task _loadingImagesAttempt = Task.CompletedTask;
 
         private bool _mapVisible = false;
+        private bool _mapWasVisible = false;
+        private bool _optionsWasEditing = false;
         public bool MapVisible
         {
             get => _mapVisible;
@@ -515,6 +517,10 @@ namespace HuntHelper.Gui
 
             var mapImage = GetMapTexture();
 
+            // 地圖從開到關（指令、關閉鈕、出錯）都存一次選項，不必等卸載。
+            if (_mapWasVisible && !MapVisible) SaveSettings();
+            _mapWasVisible = MapVisible;
+
             if (!MapVisible)
             {
                 if (BackgroundScanActive) UpdateMobInfo();
@@ -591,7 +597,11 @@ namespace HuntHelper.Gui
 
                 //default dalamud font scale = 12pt = 1
                 //ImGui.SetWindowFontScale(12/ImGuiHelpers.GlobalScale/12);
-                if (ImGuiComponents.IconButton(FontAwesomeIcon.Cog)) _showOptionsWindow = !_showOptionsWindow;
+                if (ImGuiComponents.IconButton(FontAwesomeIcon.Cog))
+                {
+                    _showOptionsWindow = !_showOptionsWindow;
+                    if (!_showOptionsWindow) SaveSettings();
+                }
                 //ImGui.SetWindowFontScale(1);
 
                 ImGui.PopStyleColor();
@@ -1451,6 +1461,11 @@ namespace HuntHelper.Gui
 
                     ImGui.EndTabBar();
                 }
+
+                // 面板裡（含它開出的下拉／取色彈窗）的控制項剛放開＝一次改動完成，當下存檔。
+                var editing = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && ImGui.IsAnyItemActive();
+                if (_optionsWasEditing && !editing) SaveSettings();
+                _optionsWasEditing = editing;
             }
             ImGui.PopStyleColor();
             ImGui.End();

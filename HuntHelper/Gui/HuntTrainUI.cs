@@ -130,11 +130,14 @@ public class HuntTrainUI : IDisposable
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 10);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(0, 0));
 
+        // 位置與大小只當首次的初始值，每幀讀回存進設定（Begin 之前的 SetWindowPos 會作用在當下的別的視窗）。
         ImGui.SetNextWindowSize(_huntTrainWindowSize, ImGuiCond.FirstUseEver);
-        ImGui.SetWindowPos(_huntTrainWindowPos);
+        ImGui.SetNextWindowPos(_huntTrainWindowPos, ImGuiCond.FirstUseEver);
 
         if (ImGui.Begin($"{GuiResources.HuntTrainGuiText["MainWindowTitle"]}##Window", ref _huntTrainWindowVisible))
         {
+            _huntTrainWindowPos = ImGui.GetWindowPos();
+            _huntTrainWindowSize = ImGui.GetWindowSize();
 
 
             float moveCursorX(ref float x, float move)
@@ -610,7 +613,11 @@ public class HuntTrainUI : IDisposable
         {
             var mob = _mobList[nextIndex];
             var aeth = _teleportManager.GetNearestAetheryte(mob.TerritoryID, mob.Position);
-            if (aeth == null) return;
+            if (aeth == null)
+            {
+                TeleportManager.ReportAetheryteNotFound(mob.TerritoryID);
+                return;
+            }
             _trainManager.OpenMap((AetheryteData)aeth, mob);
             if (_teleportMeOnCommand && _teleToAetheryte) _teleportManager.TeleportToHunt(_mobList[nextIndex]);
         }

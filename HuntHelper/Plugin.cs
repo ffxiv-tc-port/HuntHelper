@@ -101,7 +101,7 @@ namespace HuntHelper
             HuntTrainUI = new HuntTrainUI(TrainManager, Configuration);
             CounterUI = new CounterUI(clientState, chatGui, gameGui, Configuration, objectTable, fateTable);
             SpawnPointFinderUI = new SpawnPointFinderUI(MapDataManager, Configuration);
-            PointerUI = new PointerUI(HuntManager, Configuration, gameGui);
+            PointerUI = new PointerUI(HuntManager, Configuration, gameGui, () => MapUi.MapVisible || MapUi.BackgroundScanActive);
 #if DEBUG
             DebugUI = new DebugUI(aeth, dataManager, clientState, HuntManager, objectTable);
 #endif
