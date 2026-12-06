@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 
 namespace HuntHelper.Managers;
 
@@ -28,6 +29,7 @@ public class IpcSystem : IDisposable
     private readonly ICallGateProvider<uint> _cgGetVersion;
     private readonly ICallGateProvider<List<MobRecord>> _cgGetTrainList;
     private readonly ICallGateProvider<List<MobRecord>, bool> _cgImportTrainList;
+    private readonly CancellationTokenSource _disposeCts = new();
 
     public IpcSystem(IDalamudPluginInterface pluginInterface, IFramework framework, TrainManager trainManager, HuntManager huntManager)
     {
@@ -46,34 +48,63 @@ public class IpcSystem : IDisposable
 
         _huntManager.MarkSeen += MarkSeen;
 
-        pluginInterface.GetIpcProvider<uint, bool>(IpiFuncNameEnable).SendMessage(HuntHelperApiVersion);
+        TrySend(IpiFuncNameEnable, () => pluginInterface.GetIpcProvider<uint, bool>(IpiFuncNameEnable).SendMessage(HuntHelperApiVersion));
     }
 
     public void Dispose()
     {
+        _disposeCts.Cancel();
         _huntManager.MarkSeen -= MarkSeen;
 
         _cgGetVersion.UnregisterFunc();
         _cgGetTrainList.UnregisterFunc();
         _cgImportTrainList.UnregisterAction();
 
-        _pluginInterface.GetIpcProvider<bool>(IpcFuncNameDisable).SendMessage();
+        TrySend(IpcFuncNameDisable, () => _pluginInterface.GetIpcProvider<bool>(IpcFuncNameDisable).SendMessage());
+    }
+
+    // SendMessage 逐一呼叫訂閱端、不接例外：訂閱端擲例外不可打斷建構、卸載或繪製路徑。
+    private static void TrySend(string channel, Action send)
+    {
+        try
+        {
+            send();
+        }
+        catch (Exception ex)
+        {
+            var inner = ex.InnerException ?? ex;
+            PluginLog.Information($"[IPC] {channel} 的訂閱端擲例外，已略過：{inner.GetType().Name}: {inner.Message}");
+        }
     }
 
     private static uint GetVersion() => HuntHelperApiVersion;
 
     private void MarkSeen(HuntTrainMob mob) =>
-        _pluginInterface.GetIpcProvider<MobRecord, bool>(IpcChannelNameMarkSeen).SendMessage(AsMobRecord(mob));
+        TrySend(IpcChannelNameMarkSeen, () =>
+            _pluginInterface.GetIpcProvider<MobRecord, bool>(IpcChannelNameMarkSeen).SendMessage(AsMobRecord(mob)));
 
     private List<MobRecord> GetTrainList() =>
         _framework.RunOnFrameworkThread(() =>
             _trainManager.HuntTrain.Select(AsMobRecord).ToList()
         ).Result;
 
+    // 呼叫端可能在任何執行緒；ImportedTrain 是繪製路徑在列舉的裸 List ⇒ 排回框架執行緒再改。
     private void ImportTrainList(List<MobRecord> trainList)
     {
-        _trainManager.ImportFromIPC = true;
-        _trainManager.Import(trainList.Select(FromMobRecord).ToList());
+        var records = trainList?.ToArray() ?? Array.Empty<MobRecord>();
+        _ = _framework.Run(() =>
+        {
+            if (_disposeCts.IsCancellationRequested) return;
+            try
+            {
+                _trainManager.Import(records.Select(FromMobRecord).ToList());
+                _trainManager.ImportFromIPC = true;
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Information($"[IPC] {IpcFuncNameImportTrainList} 匯入失敗：{ex.GetType().Name}: {ex.Message}");
+            }
+        }, _disposeCts.Token);
     }
 
     private static MobRecord AsMobRecord(HuntTrainMob mob) =>

@@ -106,7 +106,6 @@ namespace HuntHelper
             DebugUI = new DebugUI(aeth, dataManager, clientState, HuntManager, objectTable);
 #endif
 
-            IpcSystem = new IpcSystem(pluginInterface, framework, TrainManager, HuntManager);
             TeleportIpc = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Teleport");
             LifestreamTeleportIpc = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Lifestream.Teleport");
             ChatGui = chatGui;
@@ -128,6 +127,9 @@ namespace HuntHelper
             pluginInterface.UiBuilder.Draw += DrawUI;
             pluginInterface.UiBuilder.OpenConfigUi += DrawConfigUI;
             pluginInterface.UiBuilder.OpenMainUi += HuntMapCommandGetRidOfValidationMsg;
+
+            // IPC 註冊放最後：之前任何一步擲例外都不會留下已對外公開的端點。
+            IpcSystem = new IpcSystem(pluginInterface, framework, TrainManager, HuntManager);
         }
 
         public void Dispose()
