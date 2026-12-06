@@ -677,7 +677,8 @@ namespace HuntHelper.Gui
                     }
 
 
-                    ImGui.Checkbox(GuiResources.MapGuiText["MapImageCheckbox"], ref _useMapImages);
+                    if (ImGui.Checkbox(GuiResources.MapGuiText["MapImageCheckbox"], ref _useMapImages) && _useMapImages)
+                        _ = CheckMapImageVer();
                     ImGui.SameLine();
                     ImGuiUtil.ImGui_HelpMarker(GuiResources.MapGuiText["MapImageCheckboxToolTip"]);
 
@@ -688,6 +689,7 @@ namespace HuntHelper.Gui
                             _configuration.UseGameMapTexture = _useGameMapTexture;
                             _configuration.Save();
                             _lastLoggedMapImageStatus = string.Empty;
+                            if (!_useGameMapTexture) _ = CheckMapImageVer();
                         }
                         ImGui.SameLine();
                         ImGuiUtil.ImGui_HelpMarker(GuiResources.MapGuiText["UseGameMapTextureCheckboxToolTip"]);
@@ -2160,8 +2162,10 @@ namespace HuntHelper.Gui
 
         private bool _outOfDateImages = false;
         // 呼叫端不等待；例外在方法內收掉，回傳的 Task 不會失敗。
+        // 版本只影響下載底圖的提示，沒選用下載底圖就不連線。
         public async Task CheckMapImageVer()
         {
+            if (!_useMapImages || _useGameMapTexture) return;
             try
             {
                 if (!await MapHelpers.MapImageVerUpToDate(_configuration.MapImagesVer))

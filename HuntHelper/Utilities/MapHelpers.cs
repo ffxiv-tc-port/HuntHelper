@@ -140,7 +140,7 @@ public class MapHelpers
     {
         try
         {
-            var client = new HttpClient();
+            using var client = new HttpClient();
             client.DefaultRequestHeaders.Add("Cache-Control", "no-cache");
 
             var ver = await client.GetStringAsync(ImageVerUrl);
@@ -160,7 +160,7 @@ public class MapHelpers
 
         try
         {
-            var client = new HttpClient();
+            using var client = new HttpClient();
             //client.DefaultRequestHeaders.Add("User-Agent", "request");
             client.DefaultRequestHeaders.Add("Cache-Control", "no-cache");
             var ver = await client.GetStringAsync(ImageVerUrl);
