@@ -255,7 +255,7 @@ public unsafe partial class CounterUI : IDisposable
     private void RecordFateFailure(TrackedFate cf, string failReason)
     {
         _lastFailedFateInfo = $"{failReason}\n" +
-                              $"{cf.Name} @ {cf.Progress}%%\n\n" +
+                              $"{cf.Name} @ {cf.Progress}%\n\n" +
                               $"> {DateTime.Now.ToString("hh:mm:ss tt", CultureInfo.InvariantCulture)} <\n\n" +
                               $"Countdown reset.";
         _startTime = DateTime.Now;

@@ -1467,7 +1467,7 @@ namespace HuntHelper.Gui
         {
             var winSize = _currentWindowSize;
             if (presetNumber == 1) _presetOneWindowSize = winSize;
-            else if (presetNumber == 2) _presetOneWindowSize = winSize;
+            else if (presetNumber == 2) _presetTwoWindowSize = winSize;
             else return;
             _configuration.SaveMainMapPreset(winSize, _mapWindowOpacityAsPercentage, _mapImageOpacityAsPercentage, _useMapImages, _mapWindowPos, presetNumber);
         }
@@ -1865,7 +1865,7 @@ namespace HuntHelper.Gui
             {
                 $"{mob.Name}",
                 $"({ConvertPosToCoordinate(mob.Position.X)}, {ConvertPosToCoordinate(mob.Position.Z)})",
-                $"{Math.Round(mob.CurrentHp * 1.0 / mob.MaxHp * 100, 2)}%%"
+                $"{Math.Round(mob.CurrentHp * 1.0 / mob.MaxHp * 100, 2)}%"
             };
             ImGui_ToolTip(text);
         }
@@ -1882,7 +1882,7 @@ namespace HuntHelper.Gui
                 SetCursorPosByPercentage(_priorityMobInfoPosXPercentage, _priorityMobInfoPosYPercentage);
                 var info = new string[]
                 {
-                    $"   {rank}  |  {mob.Name}  |  {_huntManager.GetHPP(mob):0.00}%%  ",
+                    $"   {rank}  |  {mob.Name}  |  {_huntManager.GetHPP(mob):0.00}%  ",
                     $"({ConvertPosToCoordinate(mob.Position.X):0.00}, {ConvertPosToCoordinate(mob.Position.Z):0.00})"
                 };
 
@@ -1893,7 +1893,7 @@ namespace HuntHelper.Gui
 
                 ImGui.BeginGroup(); // group needed? does itemhovered apply to child or text?
                 ImGuiUtil.ImGui_CentreText(
-                     $" {rank}  |  {mob.Name}  |  {_huntManager.GetHPP(mob):0.00}%%",
+                     $" {rank}  |  {mob.Name}  |  {_huntManager.GetHPP(mob):0.00}%",
                      colour);
                 ImGuiUtil.ImGui_CentreText(
                     $"({ConvertPosToCoordinate(mob.Position.X):0.00}, {ConvertPosToCoordinate(mob.Position.Z):0.00})",
@@ -1931,7 +1931,7 @@ namespace HuntHelper.Gui
                 {
                     ImGui.BeginGroup();
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() - 2.5f);
-                    ImGuiUtil.ImGui_CentreText($"{rank} | {mob.Name} | {_huntManager.GetHPP(mob):0}%% \n", colour);
+                    ImGuiUtil.ImGui_CentreText($"{rank} | {mob.Name} | {_huntManager.GetHPP(mob):0}% \n", colour);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() - 2.5f);
                     ImGuiUtil.ImGui_CentreText($"({ConvertPosToCoordinate(mob.Position.X):0.0}, {ConvertPosToCoordinate(mob.Position.Z):0.0})", colour);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 5f);
@@ -1942,7 +1942,7 @@ namespace HuntHelper.Gui
                     {
                         ImGui_ToolTip(new string[]
                         {
-                            $"   {rank} {GuiResources.MapGuiText["RankLabel"]} | {_huntManager.GetHPP(mob):0.00}%%  ",
+                            $"   {rank} {GuiResources.MapGuiText["RankLabel"]} | {_huntManager.GetHPP(mob):0.00}%  ",
                             $"{mob.Name}",
                             "----------------------",
                             GuiResources.MapGuiText["NearbyMobListFlagToolTip"]

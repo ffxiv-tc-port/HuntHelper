@@ -586,7 +586,7 @@ public class HuntTrainUI : IDisposable
     {
         if (_selectedIndex < _mobList.Count) _trainManager.TrainMarkAsDead(_selectedIndex);
         SelectNext();
-        if (!_mobList[_selectedIndex].Dead)
+        if (_selectedIndex < _mobList.Count && !_mobList[_selectedIndex].Dead)
         {
             _trainManager.SendTrainFlag(_selectedIndex, _openMap, _showInChat);
             if (_teleportMeOnCommand && !_teleToAetheryte) _teleportManager.TeleportToHunt(_mobList[_selectedIndex]);
@@ -688,8 +688,8 @@ public class HuntTrainUI : IDisposable
             if (_mobList[i].Dead) continue;
             return i;
         }
-        // then go back to start
-        for (int i = 0; i < _selectedIndex; i++)
+        // then go back to start（右鍵移除不調整選取位置，_selectedIndex 可能已超出清單長度）
+        for (int i = 0; i < Math.Min(_selectedIndex, _mobList.Count); i++)
         {
             if (_mobList[i].Dead) continue;
             return i;
