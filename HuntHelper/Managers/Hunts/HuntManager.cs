@@ -568,15 +568,33 @@ public class HuntManager : IDisposable
         if (DontUseSynthesizer) return;
 
         //changed to creating a new tts each time because SpeakAsync just queues up to play...
-        var tts = new SpeechSynthesizer();
-        tts.SelectVoice(TTSName);
-        tts.Volume = TTSVolume;
-        tts.SpeakAsync(message);
-        tts.SpeakCompleted += (o, e) =>
+        // 完成事件可能在執行緒池上跑（擲例外＝遊戲結束）⇒ 處理器整段 try；先訂閱再開始念，不漏掉很快就念完的那次。
+        SpeechSynthesizer? tts = null;
+        try
         {
-            tts.Dispose();
-            PluginLog.Verbose($"Finished message: {message} - tts disposed");
-        };
+            tts = new SpeechSynthesizer();
+            var synth = tts;
+            synth.SpeakCompleted += (o, e) =>
+            {
+                try
+                {
+                    synth.Dispose();
+                    PluginLog.Verbose($"Finished message: {message} - tts disposed");
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Information($"[語音] 釋放語音合成器失敗：{ex.Message}");
+                }
+            };
+            synth.SelectVoice(TTSName);
+            synth.Volume = TTSVolume;
+            synth.SpeakAsync(message);
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Information($"[語音] 語音通知失敗：{ex.Message}");
+            tts?.Dispose();
+        }
     }
 
     private string FormatMessageFlags(string msg, IBattleNpc mob)
