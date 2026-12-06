@@ -21,7 +21,7 @@ namespace HuntHelper.Gui.GimmeMoney
 
             if (ImGui.BeginTabItem("ko-fi"))
             {
-                _bottomPanelHeight = 120f * ImGuiHelpers.GlobalScale;
+                _bottomPanelHeight = UiScale.Px(120f);
                 ImGui.TextWrapped(GuiResources.PluginText["dono"]);
                 var url = Constants.kofiUrl;
                 ImGui.PushItemWidth(150);

@@ -731,11 +731,11 @@ namespace HuntHelper.Gui
                 {
                     var tabBarHeight = 57f;
                     //default height, increase in individual tabs as needed
-                    _bottomPanelHeight = tabBarHeight + 90f * ImGuiHelpers.GlobalScale;
+                    _bottomPanelHeight = tabBarHeight + UiScale.Px(90f);
 
                     if (ImGui.BeginTabItem(GuiResources.MapGuiText["GeneralTab"]))
                     {
-                        _bottomPanelHeight = tabBarHeight + 155f * ImGuiHelpers.GlobalScale; //tab bar + spacing seems to be around ~57f. 155f is the sizeY of the largest content section
+                        _bottomPanelHeight = tabBarHeight + UiScale.Px(155f); //tab bar + spacing seems to be around ~57f. 155f is the sizeY of the largest content section
                         var widgetWidth = 69f;
 
                         var tableSizeX = ImGui.GetContentRegionAvail().X;
@@ -743,7 +743,7 @@ namespace HuntHelper.Gui
 
                         ImGui.Dummy(new Vector2(0, 8f));
 
-                        ImGui.SetNextWindowContentSize(new Vector2(260f * ImGuiHelpers.GlobalScale, 140f * ImGuiHelpers.GlobalScale));
+                        ImGui.SetNextWindowContentSize(new Vector2(UiScale.Px(260f), UiScale.Px(140f)));
 
                         if (ImGui.BeginChild("general left side", new Vector2((1.2f * tableSizeX / 3), 0f), true, ImGuiWindowFlags.HorizontalScrollbar))
                         {
@@ -797,7 +797,7 @@ namespace HuntHelper.Gui
 
 
                         ImGui.SameLine();
-                        ImGui.SetNextWindowContentSize(new Vector2(270f * ImGuiHelpers.GlobalScale, 155f * ImGuiHelpers.GlobalScale));
+                        ImGui.SetNextWindowContentSize(new Vector2(UiScale.Px(270f), UiScale.Px(155f)));
 
                         if (ImGui.BeginChild("general right side resize section", new Vector2((1.8f * tableSizeX / 3 - 8f), tableSizeY - 24f), true, ImGuiWindowFlags.HorizontalScrollbar))
                         {
@@ -806,7 +806,7 @@ namespace HuntHelper.Gui
                                 ImGui.TableSetupColumn("test",
                                     ImGuiTableColumnFlags.WidthFixed);
 
-                                var intWidgetWidth = 36f * ImGuiHelpers.GlobalScale;
+                                var intWidgetWidth = UiScale.Px(36f);
 
                                 // Current Window Size
                                 ImGui.TableNextColumn();
@@ -900,7 +900,7 @@ namespace HuntHelper.Gui
 
                     if (ImGui.BeginTabItem(GuiResources.MapGuiText["VisualsTab"]))
                     {
-                        _bottomPanelHeight = tabBarHeight + 108f * ImGuiHelpers.GlobalScale;
+                        _bottomPanelHeight = tabBarHeight + UiScale.Px(108f);
 
                         if (ImGui.BeginTabBar("Visuals sub-bar"))
                         {
@@ -909,7 +909,7 @@ namespace HuntHelper.Gui
                                 ImGui.Dummy(new Vector2(0, 2f));
                                 if (ImGui.BeginTable("Sizing Options Table", 3, ImGuiTableFlags.ScrollX | ImGuiTableFlags.ScrollY))
                                 {
-                                    var widgetWidth = 40f * ImGuiHelpers.GlobalScale;
+                                    var widgetWidth = UiScale.Px(40f);
 
                                     ImGui.TableSetupColumn("1#visualsizing", ImGuiTableColumnFlags.WidthFixed);
                                     ImGui.TableSetupColumn("2#visualsizing", ImGuiTableColumnFlags.WidthFixed);
@@ -1058,7 +1058,7 @@ namespace HuntHelper.Gui
                             //ImGui.PushFont(UiBuilder.MonoFont); //aligns things, but then looks ugly so idk.. table?
                             if (ImGui.BeginTabItem(" A "))
                             {
-                                _bottomPanelHeight = tabBarHeight + 118f * ImGuiHelpers.GlobalScale;
+                                _bottomPanelHeight = tabBarHeight + UiScale.Px(118f);
                                 if (ImGui.BeginChild("##A child", ImGui.GetContentRegionAvail(), false, ImGuiWindowFlags.HorizontalScrollbar))
                                 {
                                     ImGui.Dummy(new Vector2(0, 2f));
@@ -1102,7 +1102,7 @@ namespace HuntHelper.Gui
 
                             if (ImGui.BeginTabItem(" B "))
                             {
-                                _bottomPanelHeight = tabBarHeight + 118f * ImGuiHelpers.GlobalScale;
+                                _bottomPanelHeight = tabBarHeight + UiScale.Px(118f);
 
                                 if (ImGui.BeginChild("##B child", ImGui.GetContentRegionAvail(), false,
                                         ImGuiWindowFlags.HorizontalScrollbar))
@@ -1148,7 +1148,7 @@ namespace HuntHelper.Gui
 
                             if (ImGui.BeginTabItem(" S "))
                             {
-                                _bottomPanelHeight = tabBarHeight + 118f * ImGuiHelpers.GlobalScale;
+                                _bottomPanelHeight = tabBarHeight + UiScale.Px(118f);
 
                                 if (ImGui.BeginChild("##S child", ImGui.GetContentRegionAvail(), false,
                                         ImGuiWindowFlags.HorizontalScrollbar))
@@ -1199,7 +1199,7 @@ namespace HuntHelper.Gui
 
                             if (ImGui.BeginTabItem(GuiResources.MapGuiText["SettingsTab"]))
                             {
-                                _bottomPanelHeight = tabBarHeight + 122f * ImGuiHelpers.GlobalScale;
+                                _bottomPanelHeight = tabBarHeight + UiScale.Px(122f);
 
                                 ImGui.Dummy(new Vector2(0f, 2f));
                                 if (ImGui.BeginTable("##settings table", 2, ImGuiTableFlags.ScrollX | ImGuiTableFlags.ScrollY))
@@ -1235,7 +1235,7 @@ namespace HuntHelper.Gui
                                         ImGui.Text(GuiResources.MapGuiText["VoiceVolumeLabel"]);
 
                                         ImGui.TableNextColumn();
-                                        ImGui.PushItemWidth(100f * ImGuiHelpers.GlobalScale);
+                                        ImGui.PushItemWidth(UiScale.Px(100f));
                                         if (ImGui.DragInt("##TTS Voice Volume", ref _ttsVoiceVolume, 1, 1,
                                                 100))
                                         {
@@ -1277,7 +1277,7 @@ namespace HuntHelper.Gui
                                     ImGui.Text(GuiResources.MapGuiText.GetValueOrDefault("NotificationCooldownLabel", "Notification Cooldown (min)"));
 
                                     ImGui.TableNextColumn();
-                                    ImGui.PushItemWidth(100f * ImGuiHelpers.GlobalScale);
+                                    ImGui.PushItemWidth(UiScale.Px(100f));
                                     if (ImGui.DragInt("##New Mob Notification Cooldown", ref _notificationCooldownMinutes, 0.2f, 0, 60))
                                     {
                                         _huntManager.NotificationCooldownMinutes = _notificationCooldownMinutes;
@@ -1296,7 +1296,7 @@ namespace HuntHelper.Gui
 
                             if (ImGui.BeginTabItem(GuiResources.MapGuiText["AvailableTagsTab"]))
                             {
-                                _bottomPanelHeight = tabBarHeight + 113 * ImGuiHelpers.GlobalScale;
+                                _bottomPanelHeight = tabBarHeight + UiScale.Px(113);
 
                                 if (ImGui.BeginChild("##tags child", ImGui.GetContentRegionAvail(), false,
                                         ImGuiWindowFlags.HorizontalScrollbar))
@@ -1310,7 +1310,7 @@ namespace HuntHelper.Gui
                                         " <priorityworld> <elementallevel> <exclamationrectangle> <notoriousmonster> <alarm> <fanfestival>";
 
                                     ImGui.InputTextMultiline("##cosmetic tag info", ref tags, 500,
-                                        new Vector2(600f * ImGuiHelpers.GlobalScale, 80 * ImGuiHelpers.GlobalScale), ImGuiInputTextFlags.ReadOnly);
+                                        new Vector2(UiScale.Px(600f), UiScale.Px(80)), ImGuiInputTextFlags.ReadOnly);
                                 }
                                 ImGui.EndChild();
 
@@ -1324,7 +1324,7 @@ namespace HuntHelper.Gui
 
                     if (ImGui.BeginTabItem(GuiResources.MapGuiText["OnScreenMobInfoTab"]))
                     {
-                        ImGui.SetNextWindowContentSize(new Vector2(470 * ImGuiHelpers.GlobalScale, 0));
+                        ImGui.SetNextWindowContentSize(new Vector2(UiScale.Px(470), 0));
 
                         if (ImGui.BeginChild("##mobinfo child", ImGui.GetContentRegionAvail(), true, ImGuiWindowFlags.HorizontalScrollbar))
                         {
@@ -1873,7 +1873,7 @@ namespace HuntHelper.Gui
 
                 ImGui.PushStyleColor(ImGuiCol.Border, _priorityMobColourBackground);
                 ImGui.PushStyleColor(ImGuiCol.ChildBg, _priorityMobColourBackground);
-                ImGui.BeginChild("Priorty Mob Label", new Vector2(280f, 40f) * ImGuiHelpers.GlobalScale, true, ImGuiWindowFlags.NoScrollbar);
+                ImGui.BeginChild("Priorty Mob Label", UiScale.Px(280f, 40f), true, ImGuiWindowFlags.NoScrollbar);
                 var colour = _useMapImages ? _priorityMobTextColourAlt : _priorityMobTextColour; //if using map image, use alt colour.
 
                 ImGui.BeginGroup(); // group needed? does itemhovered apply to child or text?
@@ -1902,7 +1902,7 @@ namespace HuntHelper.Gui
             var nearbyMobs = _huntManager.CurrentMobs;
             if (nearbyMobs.Count == 0) return;
 
-            var size = new Vector2(200f, 40f * nearbyMobs.Count) * ImGuiHelpers.GlobalScale;
+            var size = UiScale.Px(200f, 40f * nearbyMobs.Count);
 
             ImGuiUtil.DoStuffWithMonoFont(() =>
             {
@@ -2070,7 +2070,7 @@ namespace HuntHelper.Gui
 
         private void MapImageDownloadWindow()
         {
-            ImGui.SetNextWindowSize(new Vector2(710, 300) * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextWindowSize(UiScale.Px(710, 300));
             if (ImGui.Begin(GuiResources.MapGuiText["ImageDownloadWindowTitle"], ref _useMapImages))
             {
                 var url = Constants.RepoUrl;

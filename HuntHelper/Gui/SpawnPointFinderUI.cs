@@ -79,8 +79,8 @@ public unsafe class SpawnPointFinderUI : IDisposable//idk what to call this
                 if (ImGui.BeginTable("sp table##", 3, ImGuiTableFlags.BordersH))
                 {
                     ImGui.TableSetupColumn("MapName", ImGuiTableColumnFlags.WidthStretch, 50);
-                    ImGui.TableSetupColumn("MapID", ImGuiTableColumnFlags.WidthFixed, 25 * ImGuiHelpers.GlobalScale);
-                    ImGui.TableSetupColumn("Buttons", ImGuiTableColumnFlags.WidthFixed, 40 * ImGuiHelpers.GlobalScale);
+                    ImGui.TableSetupColumn("MapID", ImGuiTableColumnFlags.WidthFixed, UiScale.Px(25));
+                    ImGui.TableSetupColumn("Buttons", ImGuiTableColumnFlags.WidthFixed, UiScale.Px(40));
 
                     var i = 1;
                     var j = -1;
@@ -148,7 +148,7 @@ public unsafe class SpawnPointFinderUI : IDisposable//idk what to call this
 
             }
             ImGui.SameLine();
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - 64 * ImGuiHelpers.GlobalScale);
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(64));
             if (ImGuiComponents.IconButton(FontAwesomeIcon.SignOutAlt))
             {
                 var tempList = new List<MapSpawnPoints>();

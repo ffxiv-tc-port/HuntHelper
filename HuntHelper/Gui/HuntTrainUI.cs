@@ -118,7 +118,7 @@ public class HuntTrainUI : IDisposable
 
 
     private Vector4 bg = new Vector4(.3f, .3f, .3f, 1f);
-    private float trainItemY => 23f * ImGuiHelpers.GlobalScale;
+    private float trainItemY => UiScale.Px(23f);
     private ImGuiWindowFlags defaultTrainFlags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
 
     public void DrawHuntTrainWindow()
@@ -139,7 +139,7 @@ public class HuntTrainUI : IDisposable
 
             float moveCursorX(ref float x, float move)
             {
-                x += move * ImGuiHelpers.GlobalScale;
+                x += UiScale.Px(move);
                 return x;
             }
 
@@ -182,7 +182,7 @@ public class HuntTrainUI : IDisposable
                 //disable tele buttons if tele on click cause clipping issue i dont want to fix
                 if (_showTeleButtons && !_teleportMe)
                 {
-                    if (ImGui.Button($"{GuiResources.HuntTrainGuiText["TeleportButton"]}##{m.MapID}{m.Position}", new Vector2(33f * ImGuiHelpers.GlobalScale, trainItemY - 2)))
+                    if (ImGui.Button($"{GuiResources.HuntTrainGuiText["TeleportButton"]}##{m.MapID}{m.Position}", new Vector2(UiScale.Px(33f), trainItemY - 2)))
                     {
                         _teleportManager.TeleportToHunt(m);
                         _trainManager.OpenMap(m, _openMap);
@@ -204,7 +204,7 @@ public class HuntTrainUI : IDisposable
 
                 ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 99);
                 ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, Vector2.Zero);
-                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 3 * ImGuiHelpers.GlobalScale);
+                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + UiScale.Px(3));
                 var d = m.Dead;
                 ImGui.Checkbox($"##DeadCheckBox{m.Name}:{m.Instance}", ref d);
                 ImGui.PopStyleVar(2);
@@ -337,7 +337,7 @@ public class HuntTrainUI : IDisposable
             ImGui.SameLine(); ImGui.Dummy(new Vector2(4, 0)); ImGui.SameLine();
 
             //position record button on far right
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - (50 * ImGuiHelpers.GlobalScale));
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(50));
             if (!_trainManager.RecordTrain)
             {
                 if (ImGuiComponents.IconButton(FontAwesomeIcon.Play)) _trainManager.RecordTrain = true;
@@ -356,7 +356,7 @@ public class HuntTrainUI : IDisposable
             ImGui.SameLine();
 
             //gosh these buttons don't line up, off by like 1 pixel :(
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - (80 * ImGuiHelpers.GlobalScale));
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(80));
             if (ImGuiComponents.IconButton(FontAwesomeIcon.SignOutAlt))
             {
                 //get export code
@@ -407,14 +407,14 @@ public class HuntTrainUI : IDisposable
     {
         var center = ImGui.GetWindowPos() + ImGui.GetWindowSize() / 2;
         ImGui.SetNextWindowPos(center, ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-        ImGui.SetNextWindowSize(new Vector2(315 * ImGuiHelpers.GlobalScale, 120 * ImGuiHelpers.GlobalScale), ImGuiCond.Always);
+        ImGui.SetNextWindowSize(new Vector2(UiScale.Px(315), UiScale.Px(120)), ImGuiCond.Always);
         ImGui.PushStyleColor(ImGuiCol.ResizeGrip, 0);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(8, 8));
         if (ImGui.BeginPopupModal($"{GuiResources.HuntTrainGuiText["TeleportWindowTitle"]}##ModalPopupWindowThingymajig"))
         {
             ImGui.TextWrapped(GuiResources.HuntTrainGuiText["TeleportWindowMessage"]);
             ImGui.Dummy(Vector2.One);
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - 80f * ImGuiHelpers.GlobalScale);
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(80f));
             if (ImGui.Button(GuiResources.HuntTrainGuiText["TeleportWindowButton"]))
             {
                 _teleportManager.TeleportPluginNotFound = false;
@@ -631,8 +631,8 @@ public class HuntTrainUI : IDisposable
             if (mob.Dead) ImGui.PushStyleColor(ImGuiCol.Text, _deadTextColour);
             else ImGui.PushStyleColor(ImGuiCol.Text, Vector4.One); //white
 
-            if (n == _selectedIndex) ImGui.Selectable($"{label}", true, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, 23f * ImGuiHelpers.GlobalScale));
-            else ImGui.Selectable($"{label}", false, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, 23f * ImGuiHelpers.GlobalScale));
+            if (n == _selectedIndex) ImGui.Selectable($"{label}", true, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, UiScale.Px(23f)));
+            else ImGui.Selectable($"{label}", false, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, UiScale.Px(23f)));
 
             if (ImGui.IsItemActive() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
             {
