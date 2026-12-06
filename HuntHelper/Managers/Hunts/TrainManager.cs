@@ -5,6 +5,7 @@ using Dalamud.Plugin.Services;
 using HuntHelper.Managers.Hunts.Models;
 using HuntHelper.Utilities;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -204,20 +205,54 @@ public class TrainManager : IDisposable
         SaveHuntTrainRecord();
     }
 
+    // 逐筆讀：某一筆的地圖列不存在時，HuntTrainMob 建構子建地圖連結就會擲，只跳過那一筆。
     public void LoadHuntTrainRecord()
     {
-        //directory should exist by default, as that's where spawn and mob data is stored.
-        if (!File.Exists(_huntTrainFilePath)) return;
-        var deserialised = JsonConvert.DeserializeObject<List<HuntTrainMob>>(File.ReadAllText(_huntTrainFilePath));
-        if (deserialised == null) return;
-        HuntTrain.AddRange(deserialised);
+        var text = DataFiles.TryReadAllText(_huntTrainFilePath, "列車清單");
+        if (text == null) return;
+
+        JArray array;
+        try
+        {
+            array = JArray.Parse(text);
+        }
+        catch (Exception ex)
+        {
+            DataFiles.SetAsideBadFile(_huntTrainFilePath, "列車清單", ex);
+            return;
+        }
+
+        var loaded = new List<HuntTrainMob>();
+        Exception? firstError = null;
+        foreach (var token in array)
+        {
+            try
+            {
+                var mob = token.ToObject<HuntTrainMob>();
+                if (mob != null) loaded.Add(mob);
+            }
+            catch (Exception ex)
+            {
+                firstError ??= ex;
+            }
+        }
+
+        if (firstError != null) DataFiles.SetAsideBadFile(_huntTrainFilePath, "列車清單", firstError, keepOriginal: true);
+        HuntTrain.AddRange(loaded);
     }
 
     public void SaveHuntTrainRecord()
     {
-        var serialised = JsonConvert.SerializeObject(HuntTrain, Formatting.Indented);
-        File.WriteAllText(_huntTrainFilePath, serialised);
-        PluginLog.Verbose("Saving train data...");
+        try
+        {
+            var serialised = JsonConvert.SerializeObject(HuntTrain, Formatting.Indented);
+            DataFiles.WriteAllTextAtomic(_huntTrainFilePath, serialised);
+            PluginLog.Verbose("Saving train data...");
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Warning($"[資料檔] 列車清單存檔失敗：{ex.Message}");
+        }
     }
 
 }

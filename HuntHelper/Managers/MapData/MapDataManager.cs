@@ -1,6 +1,7 @@
 ﻿using HuntHelper.Managers.MapData.Models;
 using HuntHelper.Utilities;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,16 +17,26 @@ public class MapDataManager
     public bool ErrorPopUpVisible = false;
     public string ErrorMessage = string.Empty;
 
-    //private readonly DalamudPluginInterface _pluginInterface;
+    // 出貨的出現點資料（安裝資料夾）唯讀；「記錄中／已佔用」另存在設定目錄，以 MapID＋座標套回。
     private readonly string _filePath;
+    private readonly string _stateFilePath;
+    private const float SameSpawnPointTolerance = 0.01f;
 
-    public MapDataManager(string filePath)
+    private sealed class MapSpawnState
     {
-        //this._pluginInterface = pluginInterface;
-        _filePath = filePath;
+        public ushort MapID { get; set; }
+        public bool Recording { get; set; }
+        public List<float[]>? Taken { get; set; }
+    }
+
+    public MapDataManager(string shippedFilePath, string stateFilePath, IReadOnlyList<string> legacyFiles)
+    {
+        _filePath = shippedFilePath;
+        _stateFilePath = stateFilePath;
         SpawnPointsList = new List<MapSpawnPoints>();
         ImportedList = new List<MapSpawnPoints>();
         LoadSpawnPointData();
+        LoadSpawnPointState(legacyFiles);
     }
 
     public void LoadSpawnPointData()
@@ -39,14 +50,101 @@ public class MapDataManager
             return;
         }
 
-        var data = JsonConvert.DeserializeObject<List<MapSpawnPoints>>(File.ReadAllText(_filePath));
-        if (data != null) SpawnPointsList = data;
+        try
+        {
+            var data = JsonConvert.DeserializeObject<List<MapSpawnPoints>>(File.ReadAllText(_filePath));
+            if (data != null) SpawnPointsList = data.Where(m => m?.Positions != null).ToList();
+        }
+        catch (Exception ex)
+        {
+            ErrorPopUpVisible = true;
+            ErrorMessage = $"Can't read {Path.GetFileName(_filePath)}: {ex.Message}";
+        }
+    }
+
+    private void LoadSpawnPointState(IReadOnlyList<string> legacyFiles)
+    {
+        var text = DataFiles.TryReadAllText(_stateFilePath, "出現點狀態");
+        if (text != null)
+        {
+            try
+            {
+                ApplyState(JsonConvert.DeserializeObject<List<MapSpawnState>>(text));
+            }
+            catch (Exception ex)
+            {
+                DataFiles.SetAsideBadFile(_stateFilePath, "出現點狀態", ex);
+            }
+            return;
+        }
+        if (File.Exists(_stateFilePath)) return;
+
+        // 第一次用設定目錄：從舊版安裝資料夾那份（舊版直接寫在出貨檔上）帶入狀態，之後只讀設定目錄。
+        foreach (var legacy in legacyFiles)
+        {
+            try
+            {
+                var old = JsonConvert.DeserializeObject<List<MapSpawnPoints>>(File.ReadAllText(legacy));
+                var state = old == null ? new List<MapSpawnState>() : BuildState(old);
+                if (state.Count == 0) continue;
+
+                var applied = ApplyState(state);
+                PluginLog.Information($"[資料檔] 已從舊版資料夾帶入出現點狀態：{state.Count} 張地圖、{applied} 個已佔用點。");
+                SaveSpawnPointData();
+                return;
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Information($"[資料檔] 舊版出現點資料讀不出來，略過：{ex.Message}");
+            }
+        }
+    }
+
+    private static List<MapSpawnState> BuildState(IEnumerable<MapSpawnPoints?> maps) =>
+        maps.Where(m => m?.Positions != null && (m.Recording || m.Positions.Any(p => p is { Taken: true })))
+            .Select(m => new MapSpawnState
+            {
+                MapID = m!.MapID,
+                Recording = m.Recording,
+                Taken = m.Positions.Where(p => p is { Taken: true }).Select(p => new[] { p.X, p.Y }).ToList(),
+            })
+            .ToList();
+
+    private int ApplyState(List<MapSpawnState>? state)
+    {
+        if (state == null) return 0;
+        var applied = 0;
+        foreach (var s in state)
+        {
+            if (s == null) continue;
+            var map = SpawnPointsList.FirstOrDefault(m => m.MapID == s.MapID);
+            if (map == null) continue;
+
+            map.Recording = s.Recording;
+            foreach (var xy in s.Taken ?? new List<float[]>())
+            {
+                if (xy is not { Length: >= 2 }) continue;
+                var sp = map.Positions.FirstOrDefault(p =>
+                    MathF.Abs(p.X - xy[0]) < SameSpawnPointTolerance && MathF.Abs(p.Y - xy[1]) < SameSpawnPointTolerance);
+                if (sp == null) continue;
+                sp.Taken = true;
+                applied++;
+            }
+        }
+        return applied;
     }
 
     public void SaveSpawnPointData()
     {
-        var data = JsonConvert.SerializeObject(SpawnPointsList, Formatting.Indented);
-        File.WriteAllText(_filePath, data);
+        try
+        {
+            var data = JsonConvert.SerializeObject(BuildState(SpawnPointsList), Formatting.Indented);
+            DataFiles.WriteAllTextAtomic(_stateFilePath, data);
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Warning($"[資料檔] 出現點狀態存檔失敗：{ex.Message}");
+        }
     }
 
     //search for relevant map, and return list of spawn points, or if null return blank

@@ -85,9 +85,16 @@ namespace HuntHelper
             Configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
             Configuration.Initialize(pluginInterface);
 
-            TrainManager = new TrainManager(chatGui, gameGui, Path.Combine(pluginInterface.AssemblyLocation.Directory?.FullName!, @"Data\HuntTrain.json"));
+            var assemblyDir = pluginInterface.AssemblyLocation.Directory;
+            var configDir = pluginInterface.ConfigDirectory.FullName;
+            var trainFilePath = Path.Combine(configDir, "HuntTrain.json");
+            DataFiles.CopyNewestLegacyIfMissing(assemblyDir, @"Data\HuntTrain.json", trainFilePath, "列車清單");
+            TrainManager = new TrainManager(chatGui, gameGui, trainFilePath);
             HuntManager = new HuntManager(pluginInterface, TrainManager, chatGui, flyTextGui, objectTable, Configuration.TTSVolume);
-            MapDataManager = new MapDataManager(Path.Combine(pluginInterface.AssemblyLocation.Directory?.FullName!, @"Data\SpawnPointData.json"));
+            MapDataManager = new MapDataManager(
+                Path.Combine(assemblyDir?.FullName!, @"Data\SpawnPointData.json"),
+                Path.Combine(configDir, "SpawnPointState.json"),
+                DataFiles.FindLegacyCopies(assemblyDir, @"Data\SpawnPointData.json"));
 
             MapUi = new MapUI(this.Configuration, clientState, objectTable, playerState, HuntManager, MapDataManager, gameGui);
             HuntTrainUI = new HuntTrainUI(TrainManager, Configuration);
