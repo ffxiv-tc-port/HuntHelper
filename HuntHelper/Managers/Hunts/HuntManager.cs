@@ -485,7 +485,8 @@ public class HuntManager : IDisposable
         var sb = new SeStringBuilder();
         foreach (var s in splitMsg)
         {
-            switch (s)
+            // 比對式是 (?i)，分支也要不分大小寫，否則 <FLAG> 這類大寫標籤會原樣印出。
+            switch (s.ToLowerInvariant())
             {
                 case "<flag>": //Why doesn't SeStringBuilder.AddMapLink have an overload that takes in placename, while SeString.CreateMapLink does? :( cause null possible?
                     var maplink = SeString.CreateMapLink(territoryId, mapid, MapHelpers.ConvertToMapCoordinate(mob.Position.X, zoneCoordSize),
