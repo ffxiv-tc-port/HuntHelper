@@ -115,9 +115,6 @@ public class HuntManager : IDisposable
     private readonly ushort _sFlyTextColour = 16;
     #endregion
 
-    public List<HuntTrainMob> HuntTrain { get; init; }
-    public List<HuntTrainMob> ImportedTrain { get; init; }
-
     /// <summary>
     /// 目前附近的狩獵目標。每次存取都重新從物件表解析一次(見 <see cref="TrackedMob"/> 上的說明),
     /// 因此回傳的是一份新清單 —— 想清空追蹤名單請用 <see cref="ClearCurrentMobs"/>,對回傳值 Clear() 沒有作用。
@@ -146,9 +143,6 @@ public class HuntManager : IDisposable
         _objectTable = objectTable;
         _trainManager = trainManager;
         TTSVolume = ttsVolume > 100 ? 100 : ttsVolume < 0 ? 0 : ttsVolume;
-
-        HuntTrain = new List<HuntTrainMob>();
-        ImportedTrain = new List<HuntTrainMob>();
 
         ImageFolderPath = ResolveImageFolderPath(_pluginInterface);
 
@@ -740,12 +734,6 @@ public class HuntManager : IDisposable
         return _modelIdToRankIndex.TryGetValue(modelID, out var rank) ? rank : HuntRank.B;
     }
 
-    private KeyValuePair<HuntRank, List<Mob>> SearchDictionaryForModelID(Dictionary<HuntRank, List<Mob>> dict,
-        uint modelID)
-    {
-        return dict.FirstOrDefault(kvp => kvp.Value.Any(m => m.ModelID == modelID));
-    }
-
     private string DictToString(Dictionary<HuntRank, List<Mob>> dic)
     {
         var text = string.Empty;
@@ -948,36 +936,6 @@ public class HuntManager : IDisposable
         {
             PluginLog.Warning(ex, "UpdateImageVer failed");
         }
-    }
-
-    public bool IsDawntrailHunt(uint mobId)
-    {
-        return _dtDict.Any(kvp => kvp.Value.Any(m => m.ModelID == mobId));
-    }
-
-    public string GetMobNameInEnglish(uint mobId)
-    {
-        string searchList(List<Mob> list)
-        {
-            var m = list.FirstOrDefault(m => m.ModelID == mobId)!.Name;
-            //PluginLog.Error(m);
-            return m;
-        }
-
-        var kvp = SearchDictionaryForModelID(_arrDict, mobId);
-        if (!kvp.Equals(default(KeyValuePair<HuntRank, List<Mob>>))) return searchList(kvp.Value);
-        kvp = SearchDictionaryForModelID(_hwDict, mobId);
-        if (!kvp.Equals(default(KeyValuePair<HuntRank, List<Mob>>))) return searchList(kvp.Value);
-        kvp = SearchDictionaryForModelID(_sbDict, mobId);
-        if (!kvp.Equals(default(KeyValuePair<HuntRank, List<Mob>>))) return searchList(kvp.Value);
-        kvp = SearchDictionaryForModelID(_shbDict, mobId);
-        if (!kvp.Equals(default(KeyValuePair<HuntRank, List<Mob>>))) return searchList(kvp.Value);
-        kvp = SearchDictionaryForModelID(_ewDict, mobId);
-        if (!kvp.Equals(default(KeyValuePair<HuntRank, List<Mob>>))) return searchList(kvp.Value);
-        kvp = SearchDictionaryForModelID(_dtDict, mobId);
-        if (!kvp.Equals(default(KeyValuePair<HuntRank, List<Mob>>))) return searchList(kvp.Value);
-
-        return "mob id not found";
     }
 
 }

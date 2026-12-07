@@ -623,66 +623,6 @@ public class HuntTrainUI : IDisposable
         }
     }
 
-    //based off of https://github.com/ocornut/imgui/blob/docking/imgui_demo.cpp#L2337
-    /// <summary>
-    /// no longer used since ui rework
-    /// </summary>
-    /// <param name="attributeToDisplay"></param>
-    private void SelectableFromList(HuntTrainMobAttribute attributeToDisplay)
-    {
-        for (int n = 0; n < _mobList.Count; n++)
-        {
-            var mob = _mobList[n];
-            var label = GetAttributeFromMob(attributeToDisplay, mob);
-
-            if (mob.Dead) ImGui.PushStyleColor(ImGuiCol.Text, _deadTextColour);
-            else ImGui.PushStyleColor(ImGuiCol.Text, Vector4.One); //white
-
-            if (n == _selectedIndex) ImGui.Selectable($"{label}", true, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, UiScale.Px(23f)));
-            else ImGui.Selectable($"{label}", false, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, UiScale.Px(23f)));
-
-            if (ImGui.IsItemActive() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
-            {
-                _trainManager.SendTrainFlag(n, _openMap, _showInChat);
-                if (_teleportMe) _teleportManager.TeleportToHunt(mob);
-            }
-
-            if (ImGui.BeginPopupContextItem($"ContextMenu##{mob.Name}:{mob.Instance}", ImGuiPopupFlags.MouseButtonRight))
-            {
-                ImGui.PushStyleColor(ImGuiCol.Text, Vector4.One); //white
-                if (ImGui.MenuItem(GuiResources.HuntTrainGuiText["ContextMenuSelect"], true)) _selectedIndex = n;
-                ImGui.MenuItem("   ---", false);
-                if (ImGui.MenuItem(GuiResources.HuntTrainGuiText["ContextMenuRemove"], true)) _trainManager.TrainRemove(mob);
-                ImGui.EndPopup();
-                ImGui.PopStyleColor();
-            }
-
-            if (ImGui.IsItemActive() && !ImGui.IsItemHovered())
-            {
-                int n_next = n + (ImGui.GetMouseDragDelta(ImGuiMouseButton.Left).Y < 0f ? -1 : 1);
-                if (n_next >= 0 && n_next < _mobList.Count)
-                {
-                    _mobList[n] = _mobList[n_next];
-                    _mobList[n_next] = mob;
-                    ImGui.ResetMouseDragDelta();
-                }
-            }
-
-            ImGui.Separator();
-            ImGui.PopStyleColor(); // pop style text colour
-        }
-    }
-
-    private string GetAttributeFromMob(HuntTrainMobAttribute attribute, HuntTrainMob mob) =>
-        attribute switch
-        {
-            HuntTrainMobAttribute.Name =>
-                _showMapName ? $"「{MapHelpers.GetMapName(mob.TerritoryID)}」{mob.Name}{mob.Instance.GetInstanceGlyph()}"
-                : $"{mob.Name}{mob.Instance.GetInstanceGlyph()}",
-            HuntTrainMobAttribute.LastSeen => $"{(DateTime.Now.ToUniversalTime() - mob.LastSeenUTC).TotalMinutes:0.}m",
-            HuntTrainMobAttribute.Position => $"({mob.Position.X:0.0}, {mob.Position.Y:0.0})"
-        };
-
     /// <summary>
     /// returns -1 if no living mobs remain
     /// </summary>
@@ -709,11 +649,6 @@ public class HuntTrainUI : IDisposable
     {
         var nextIndex = GetNextIndex();
         _selectedIndex = nextIndex == -1 ? 0 : nextIndex;
-    }
-
-    private enum HuntTrainMobAttribute
-    {
-        Name, Position, LastSeen
     }
 
 }

@@ -41,15 +41,6 @@ public class HuntTrainMob
 
 
     /// <summary>
-    /// returns the time elapsed, in minutes, since the mob was last seen.
-    /// </summary>
-    /// <returns></returns>
-    public int TimeSinceLastSeen()
-    {
-        return 1;
-    }
-
-    /// <summary>
     /// marks the mob as dead
     /// </summary>
     public void MarkDead()
