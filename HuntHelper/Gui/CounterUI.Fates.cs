@@ -279,7 +279,8 @@ public unsafe partial class CounterUI : IDisposable
 
         ImGui.TextUnformatted(fateText);
         if (ImGui.IsItemClicked()) OpenMapOnFateClick(cf);
-        Utilities.ImGuiUtil.ImGui_HoveredToolTip($"{cf.Name}");
+        if (ImGui.IsItemHovered())
+            Utilities.ImGuiUtil.ImGui_HoveredToolTip($"{cf.Name}");
 
         ImGui.SameLine();
 

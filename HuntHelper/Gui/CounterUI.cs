@@ -176,11 +176,12 @@ public unsafe partial class CounterUI : IDisposable
     private void DrawBackgroundToggleButton()
     {
         ImGuiComponents.ToggleButton("##backgroundcounttoggle", ref _countInBackground);
-        ImGuiUtil.ImGui_HoveredToolTip($"{GuiResources.CounterGuiText["BackgroundToggleToolTipInfo"]}\n" +
-                                       GuiResources.CounterGuiText["BackgroundToggleToolTipStatus"] +
-                                       (_countInBackground ?
-                                           GuiResources.CounterGuiText["BackgroundToggleToolTipEnabled"] :
-                                           GuiResources.CounterGuiText["BackgroundToggleToolTipDisabled"]));
+        if (ImGui.IsItemHovered())
+            ImGuiUtil.ImGui_HoveredToolTip($"{GuiResources.CounterGuiText["BackgroundToggleToolTipInfo"]}\n" +
+                                           GuiResources.CounterGuiText["BackgroundToggleToolTipStatus"] +
+                                           (_countInBackground ?
+                                               GuiResources.CounterGuiText["BackgroundToggleToolTipEnabled"] :
+                                               GuiResources.CounterGuiText["BackgroundToggleToolTipDisabled"]));
     }
     public void Dispose()
     {

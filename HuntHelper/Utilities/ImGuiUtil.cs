@@ -60,19 +60,12 @@ public class ImGuiUtil
         ImGui.PopStyleColor();
     }
 
+    // hover 判斷照舊（停用中不出現）；外觀與依字級換行交給艦隊 UI kit。
+    // kit 與原本都用 BeginTooltip：同一幀兩處 hover 時接在同一個框裡，不是互相覆蓋。
     public static void ImGui_HoveredToolTip(string msg)
     {
         if (ImGui.IsItemHovered())
-        {
-            ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize, 1f);
-            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(6f, 6f));
-
-            ImGui.BeginTooltip();
-            ImGui.Text(msg);
-            ImGui.EndTooltip();
-
-            ImGui.PopStyleVar(2);
-        }
+            TcUi.Tooltip(msg);
     }
     public static void ImGui_Separator(float offsetY)
     {
