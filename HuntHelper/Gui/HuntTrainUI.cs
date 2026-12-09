@@ -280,8 +280,8 @@ public class HuntTrainUI : IDisposable
                         ImGui.Checkbox(GuiResources.HuntTrainGuiText["ShowMapName"], ref _showMapName);
                         ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["ShowMapName"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["ShowFlagInChat"], ref _showInChat);
-                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["ShowFlagInChat"]);
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText.GetValueOrDefault("ShowFlagInChatShort", GuiResources.HuntTrainGuiText["ShowFlagInChat"]), ref _showInChat);
+                        ImGui.SameLine(); ImGuiUtil.ImGui_HelpMarker(GuiResources.HuntTrainGuiText["ShowFlagInChat"]);
                         ImGui.EndTable();
                     }
                     ImGui.TreePop();
@@ -301,11 +301,11 @@ public class HuntTrainUI : IDisposable
                         ImGui.Checkbox(GuiResources.HuntTrainGuiText["TeleportOnClick"], ref _teleportMe);
                         ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["TeleportOnClickToolTip"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["TeleportOnCommand"], ref _teleportMeOnCommand);
-                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["TeleportOnCommand"]);
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText.GetValueOrDefault("TeleportOnCommandShort", GuiResources.HuntTrainGuiText["TeleportOnCommand"]), ref _teleportMeOnCommand);
+                        ImGui.SameLine(); ImGuiUtil.ImGui_HelpMarker(GuiResources.HuntTrainGuiText["TeleportOnCommand"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["TeleportToAetheryte"], ref _teleToAetheryte);
-                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["TeleportToAetheryte"]);
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText.GetValueOrDefault("TeleportToAetheryteShort", GuiResources.HuntTrainGuiText["TeleportToAetheryte"]), ref _teleToAetheryte);
+                        ImGui.SameLine(); ImGuiUtil.ImGui_HelpMarker(GuiResources.HuntTrainGuiText["TeleportToAetheryte"]);
                         ImGui.EndTable();
                     }
                     ImGui.TreePop();

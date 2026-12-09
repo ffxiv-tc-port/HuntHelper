@@ -2,6 +2,7 @@
 using Dalamud.Interface;
 using System;
 using System.Numerics;
+using TcUiKit;
 
 namespace HuntHelper.Utilities;
 
@@ -38,13 +39,11 @@ public class ImGuiUtil
         ImGui.PopStyleColor();
     }
 
+    // 呼叫端都先 SameLine；外觀、換行、停用中可見交給艦隊 UI kit。
     public static void ImGui_HelpMarker(string text)
     {
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered())
-        {
-            ImGui_HoveredToolTip(text);
-        }
+        if (TcUi.InfoMarker(sameLine: false))
+            TcUi.Tooltip(text);
     }
 
     public static void DoStuffWithMonoFont(Action function)
