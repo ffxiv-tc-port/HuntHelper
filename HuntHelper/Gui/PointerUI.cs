@@ -14,27 +14,25 @@ public class PointerUI
     private readonly Configuration _config;
     private readonly IGameGui _gameGui;
     private const float DiamondBaseWidth = 30f; //not customisable
-    public PointerUI(HuntManager huntManager, Configuration config, IGameGui gameGui)
+    // 讀地圖視窗當下的狀態（關閉鈕關掉時 Configuration.MapWindowVisible 不會跟著變）。
+    private readonly Func<bool> _isScanning;
+    public PointerUI(HuntManager huntManager, Configuration config, IGameGui gameGui, Func<bool> isScanning)
     {
         _huntManager = huntManager;
         _config = config;
         _gameGui = gameGui;
+        _isScanning = isScanning;
     }
 
     public void Draw()
     {
-        if (!_config.EnableBackgroundScan && !_config.MapWindowVisible) return;
+        if (!_isScanning()) return;
+        if (!_huntManager.HasCurrentMobs) return;
 
         var currentMobs = _huntManager.GetAllCurrentMobsWithRank();
         if (currentMobs.Count == 0) return;
-        try
-        {
-            currentMobs.ForEach((item) =>
-                PointToMobs(item.Rank, item.Mob));
-        }
-        catch (InvalidOperationException e)
-        {
-        }
+        currentMobs.ForEach((item) =>
+            PointToMobs(item.Rank, item.Mob));
     }
 
     private uint GetPointerColour(HuntRank rank)
@@ -71,8 +69,8 @@ public class PointerUI
         if (ImGui.Begin($"POINTER##{mob.NameId}", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBackground))
         {
             DrawDiamond(floatingPointingIconThingyColour);
-            ImGui.End();
         }
+        ImGui.End();
         ImGui.PopStyleVar(); // window padding
         //pointer when off screen
         var screenSize = ImGuiHelpers.MainViewport.Size;
@@ -106,8 +104,8 @@ public class PointerUI
         if (ImGui.Begin($"DIRECTIONTOPOINTER##{mob.NameId}", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBackground))
         {
             DrawDiamond(floatingPointingIconThingyColour);
-            ImGui.End();
         }
+        ImGui.End();
         ImGui.PopStyleVar();
 
     }

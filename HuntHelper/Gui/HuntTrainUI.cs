@@ -118,7 +118,7 @@ public class HuntTrainUI : IDisposable
 
 
     private Vector4 bg = new Vector4(.3f, .3f, .3f, 1f);
-    private float trainItemY => 23f * ImGuiHelpers.GlobalScale;
+    private float trainItemY => UiScale.Px(23f);
     private ImGuiWindowFlags defaultTrainFlags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
 
     public void DrawHuntTrainWindow()
@@ -130,16 +130,19 @@ public class HuntTrainUI : IDisposable
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 10);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(0, 0));
 
+        // 位置與大小只當首次的初始值，每幀讀回存進設定（Begin 之前的 SetWindowPos 會作用在當下的別的視窗）。
         ImGui.SetNextWindowSize(_huntTrainWindowSize, ImGuiCond.FirstUseEver);
-        ImGui.SetWindowPos(_huntTrainWindowPos);
+        ImGui.SetNextWindowPos(_huntTrainWindowPos, ImGuiCond.FirstUseEver);
 
         if (ImGui.Begin($"{GuiResources.HuntTrainGuiText["MainWindowTitle"]}##Window", ref _huntTrainWindowVisible))
         {
+            _huntTrainWindowPos = ImGui.GetWindowPos();
+            _huntTrainWindowSize = ImGui.GetWindowSize();
 
 
             float moveCursorX(ref float x, float move)
             {
-                x += move * ImGuiHelpers.GlobalScale;
+                x += UiScale.Px(move);
                 return x;
             }
 
@@ -182,7 +185,7 @@ public class HuntTrainUI : IDisposable
                 //disable tele buttons if tele on click cause clipping issue i dont want to fix
                 if (_showTeleButtons && !_teleportMe)
                 {
-                    if (ImGui.Button($"{GuiResources.HuntTrainGuiText["TeleportButton"]}##{m.MapID}{m.Position}", new Vector2(33f * ImGuiHelpers.GlobalScale, trainItemY - 2)))
+                    if (ImGui.Button($"{GuiResources.HuntTrainGuiText["TeleportButton"]}##{m.MapID}{m.Position}", new Vector2(UiScale.Px(33f), trainItemY - 2)))
                     {
                         _teleportManager.TeleportToHunt(m);
                         _trainManager.OpenMap(m, _openMap);
@@ -204,7 +207,7 @@ public class HuntTrainUI : IDisposable
 
                 ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 99);
                 ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, Vector2.Zero);
-                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 3 * ImGuiHelpers.GlobalScale);
+                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + UiScale.Px(3));
                 var d = m.Dead;
                 ImGui.Checkbox($"##DeadCheckBox{m.Name}:{m.Instance}", ref d);
                 ImGui.PopStyleVar(2);
@@ -264,7 +267,7 @@ public class HuntTrainUI : IDisposable
 
             if (ImGui.TreeNode($"{GuiResources.HuntTrainGuiText["Settings"]}"))
             {
-                if (ImGui.TreeNode("cosmetic##iwanttodeletethisbutmaybesomeusersactuallyuseit"))
+                if (ImGui.TreeNode(GuiResources.HuntTrainGuiText["CosmeticTreeNode"] + "##iwanttodeletethisbutmaybesomeusersactuallyuseit"))
                 {
                     if (ImGui.BeginTable("settingsalignment", 2))
                     {
@@ -274,17 +277,17 @@ public class HuntTrainUI : IDisposable
                         ImGui.Checkbox(GuiResources.HuntTrainGuiText["LastSeen"], ref _showLastSeen);
                         ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["LastSeenToolTip"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox("Show Map Name", ref _showMapName);
-                        ImGuiUtil.ImGui_HoveredToolTip("Show Map Name");
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["ShowMapName"], ref _showMapName);
+                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["ShowMapName"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["ShowFlagInChat"], ref _showInChat);
-                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["ShowFlagInChat"]);
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText.GetValueOrDefault("ShowFlagInChatShort", GuiResources.HuntTrainGuiText["ShowFlagInChat"]), ref _showInChat);
+                        ImGui.SameLine(); ImGuiUtil.ImGui_HelpMarker(GuiResources.HuntTrainGuiText["ShowFlagInChat"]);
                         ImGui.EndTable();
                     }
                     ImGui.TreePop();
                 }
 
-                if (ImGui.TreeNode("Teleport"))
+                if (ImGui.TreeNode(GuiResources.HuntTrainGuiText["TeleportHeader"]))
                 {
                     if (ImGui.BeginTable("settingsalignment", 2))
                     {
@@ -298,17 +301,17 @@ public class HuntTrainUI : IDisposable
                         ImGui.Checkbox(GuiResources.HuntTrainGuiText["TeleportOnClick"], ref _teleportMe);
                         ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["TeleportOnClickToolTip"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["TeleportOnCommand"], ref _teleportMeOnCommand);
-                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["TeleportOnCommand"]);
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText.GetValueOrDefault("TeleportOnCommandShort", GuiResources.HuntTrainGuiText["TeleportOnCommand"]), ref _teleportMeOnCommand);
+                        ImGui.SameLine(); ImGuiUtil.ImGui_HelpMarker(GuiResources.HuntTrainGuiText["TeleportOnCommand"]);
                         ImGui.TableNextColumn();
-                        ImGui.Checkbox(GuiResources.HuntTrainGuiText["TeleportToAetheryte"], ref _teleToAetheryte);
-                        ImGuiUtil.ImGui_HoveredToolTip(GuiResources.HuntTrainGuiText["TeleportToAetheryte"]);
+                        ImGui.Checkbox(GuiResources.HuntTrainGuiText.GetValueOrDefault("TeleportToAetheryteShort", GuiResources.HuntTrainGuiText["TeleportToAetheryte"]), ref _teleToAetheryte);
+                        ImGui.SameLine(); ImGuiUtil.ImGui_HelpMarker(GuiResources.HuntTrainGuiText["TeleportToAetheryte"]);
                         ImGui.EndTable();
                     }
                     ImGui.TreePop();
                 }
 
-                if (ImGui.TreeNode("IPCRelatedStuffIdk"))
+                if (ImGui.TreeNode(GuiResources.HuntTrainGuiText["IPCTreeNode"] + "###IPCRelatedStuffIdk"))
                 {
                     if (ImGui.BeginTable("settingsalignment", 1))
                     {
@@ -337,7 +340,7 @@ public class HuntTrainUI : IDisposable
             ImGui.SameLine(); ImGui.Dummy(new Vector2(4, 0)); ImGui.SameLine();
 
             //position record button on far right
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - (50 * ImGuiHelpers.GlobalScale));
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(50));
             if (!_trainManager.RecordTrain)
             {
                 if (ImGuiComponents.IconButton(FontAwesomeIcon.Play)) _trainManager.RecordTrain = true;
@@ -356,7 +359,7 @@ public class HuntTrainUI : IDisposable
             ImGui.SameLine();
 
             //gosh these buttons don't line up, off by like 1 pixel :(
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - (80 * ImGuiHelpers.GlobalScale));
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(80));
             if (ImGuiComponents.IconButton(FontAwesomeIcon.SignOutAlt))
             {
                 //get export code
@@ -398,8 +401,8 @@ public class HuntTrainUI : IDisposable
             if (_teleportManager.TeleportPluginNotFound) ImGui.OpenPopup($"{GuiResources.HuntTrainGuiText["TeleportWindowTitle"]}##ModalPopupWindowThingymajig");
             DrawTeleportPluginNotFoundModal();
 
-            ImGui.End();
         }
+        ImGui.End();
         ImGui.PopStyleVar(3); // itemspacing,  scrollbar sizing, window padding
     }
 
@@ -407,14 +410,14 @@ public class HuntTrainUI : IDisposable
     {
         var center = ImGui.GetWindowPos() + ImGui.GetWindowSize() / 2;
         ImGui.SetNextWindowPos(center, ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
-        ImGui.SetNextWindowSize(new Vector2(315 * ImGuiHelpers.GlobalScale, 120 * ImGuiHelpers.GlobalScale), ImGuiCond.Always);
+        ImGui.SetNextWindowSize(new Vector2(UiScale.Px(315), UiScale.Px(120)), ImGuiCond.Always);
         ImGui.PushStyleColor(ImGuiCol.ResizeGrip, 0);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(8, 8));
         if (ImGui.BeginPopupModal($"{GuiResources.HuntTrainGuiText["TeleportWindowTitle"]}##ModalPopupWindowThingymajig"))
         {
             ImGui.TextWrapped(GuiResources.HuntTrainGuiText["TeleportWindowMessage"]);
             ImGui.Dummy(Vector2.One);
-            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - 80f * ImGuiHelpers.GlobalScale);
+            ImGui.SetCursorPosX(ImGui.GetWindowSize().X - UiScale.Px(80f));
             if (ImGui.Button(GuiResources.HuntTrainGuiText["TeleportWindowButton"]))
             {
                 _teleportManager.TeleportPluginNotFound = false;
@@ -468,6 +471,7 @@ public class HuntTrainUI : IDisposable
                 ImGui.Dummy(new Vector2(0, 25));
                 ImGui.Dummy(new Vector2(6, 0)); ImGui.SameLine();
                 if (ImGui.Button(GuiResources.HuntTrainGuiText["ImportWindowCloseButton"], new Vector2(80, 0))) ImGui.CloseCurrentPopup();
+                ImGui.EndPopup();
                 return;
             }
 
@@ -497,8 +501,8 @@ public class HuntTrainUI : IDisposable
                     }
                     ImGui.EndTable();
                 }
-                ImGui.EndChild();
             }
+            ImGui.EndChild();
 
             if (ImGui.Checkbox(GuiResources.HuntTrainGuiText["ImportAllCheckbox"], ref _importAll))
             {
@@ -534,7 +538,11 @@ public class HuntTrainUI : IDisposable
             ImGui.SameLine();
             if (ImGui.Button(GuiResources.HuntTrainGuiText["ImportButton"], new Vector2(80, 0)))
             {
-                if (!_importNew && !_importUpdateTime && !_importAll) return;
+                if (!_importNew && !_importUpdateTime && !_importAll)
+                {
+                    ImGui.EndPopup();
+                    return;
+                }
                 ImportTrainData();
                 _importedTrain.Clear();
                 ImGui.CloseCurrentPopup();
@@ -581,7 +589,7 @@ public class HuntTrainUI : IDisposable
     {
         if (_selectedIndex < _mobList.Count) _trainManager.TrainMarkAsDead(_selectedIndex);
         SelectNext();
-        if (!_mobList[_selectedIndex].Dead)
+        if (_selectedIndex < _mobList.Count && !_mobList[_selectedIndex].Dead)
         {
             _trainManager.SendTrainFlag(_selectedIndex, _openMap, _showInChat);
             if (_teleportMeOnCommand && !_teleToAetheryte) _teleportManager.TeleportToHunt(_mobList[_selectedIndex]);
@@ -605,71 +613,15 @@ public class HuntTrainUI : IDisposable
         {
             var mob = _mobList[nextIndex];
             var aeth = _teleportManager.GetNearestAetheryte(mob.TerritoryID, mob.Position);
-            if (aeth == null) return;
+            if (aeth == null)
+            {
+                TeleportManager.ReportAetheryteNotFound(mob.TerritoryID);
+                return;
+            }
             _trainManager.OpenMap((AetheryteData)aeth, mob);
             if (_teleportMeOnCommand && _teleToAetheryte) _teleportManager.TeleportToHunt(_mobList[nextIndex]);
         }
     }
-
-    //based off of https://github.com/ocornut/imgui/blob/docking/imgui_demo.cpp#L2337
-    /// <summary>
-    /// no longer used since ui rework
-    /// </summary>
-    /// <param name="attributeToDisplay"></param>
-    private void SelectableFromList(HuntTrainMobAttribute attributeToDisplay)
-    {
-        for (int n = 0; n < _mobList.Count; n++)
-        {
-            var mob = _mobList[n];
-            var label = GetAttributeFromMob(attributeToDisplay, mob);
-
-            if (mob.Dead) ImGui.PushStyleColor(ImGuiCol.Text, _deadTextColour);
-            else ImGui.PushStyleColor(ImGuiCol.Text, Vector4.One); //white
-
-            if (n == _selectedIndex) ImGui.Selectable($"{label}", true, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, 23f * ImGuiHelpers.GlobalScale));
-            else ImGui.Selectable($"{label}", false, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X, 23f * ImGuiHelpers.GlobalScale));
-
-            if (ImGui.IsItemActive() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
-            {
-                _trainManager.SendTrainFlag(n, _openMap, _showInChat);
-                if (_teleportMe) _teleportManager.TeleportToHunt(mob);
-            }
-
-            if (ImGui.BeginPopupContextItem($"ContextMenu##{mob.Name}:{mob.Instance}", ImGuiPopupFlags.MouseButtonRight))
-            {
-                ImGui.PushStyleColor(ImGuiCol.Text, Vector4.One); //white
-                if (ImGui.MenuItem(GuiResources.HuntTrainGuiText["ContextMenuSelect"], true)) _selectedIndex = n;
-                ImGui.MenuItem("   ---", false);
-                if (ImGui.MenuItem(GuiResources.HuntTrainGuiText["ContextMenuRemove"], true)) _trainManager.TrainRemove(mob);
-                ImGui.EndPopup();
-                ImGui.PopStyleColor();
-            }
-
-            if (ImGui.IsItemActive() && !ImGui.IsItemHovered())
-            {
-                int n_next = n + (ImGui.GetMouseDragDelta(ImGuiMouseButton.Left).Y < 0f ? -1 : 1);
-                if (n_next >= 0 && n_next < _mobList.Count)
-                {
-                    _mobList[n] = _mobList[n_next];
-                    _mobList[n_next] = mob;
-                    ImGui.ResetMouseDragDelta();
-                }
-            }
-
-            ImGui.Separator();
-            ImGui.PopStyleColor(); // pop style text colour
-        }
-    }
-
-    private string GetAttributeFromMob(HuntTrainMobAttribute attribute, HuntTrainMob mob) =>
-        attribute switch
-        {
-            HuntTrainMobAttribute.Name =>
-                _showMapName ? $"「{MapHelpers.GetMapName(mob.TerritoryID)}」{mob.Name}{mob.Instance.GetInstanceGlyph()}"
-                : $"{mob.Name}{mob.Instance.GetInstanceGlyph()}",
-            HuntTrainMobAttribute.LastSeen => $"{(DateTime.Now.ToUniversalTime() - mob.LastSeenUTC).TotalMinutes:0.}m",
-            HuntTrainMobAttribute.Position => $"({mob.Position.X:0.0}, {mob.Position.Y:0.0})"
-        };
 
     /// <summary>
     /// returns -1 if no living mobs remain
@@ -683,8 +635,8 @@ public class HuntTrainUI : IDisposable
             if (_mobList[i].Dead) continue;
             return i;
         }
-        // then go back to start
-        for (int i = 0; i < _selectedIndex; i++)
+        // then go back to start（右鍵移除不調整選取位置，_selectedIndex 可能已超出清單長度）
+        for (int i = 0; i < Math.Min(_selectedIndex, _mobList.Count); i++)
         {
             if (_mobList[i].Dead) continue;
             return i;
@@ -697,11 +649,6 @@ public class HuntTrainUI : IDisposable
     {
         var nextIndex = GetNextIndex();
         _selectedIndex = nextIndex == -1 ? 0 : nextIndex;
-    }
-
-    private enum HuntTrainMobAttribute
-    {
-        Name, Position, LastSeen
     }
 
 }

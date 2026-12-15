@@ -8,9 +8,9 @@ using HuntHelper.Gui.Resource;
 using HuntHelper.Managers;
 using HuntHelper.Managers.Hunts;
 using HuntHelper.Managers.MapData;
-using HuntHelper.Managers.NewExpansion;
 using HuntHelper.Utilities;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace HuntHelper
@@ -45,9 +45,11 @@ namespace HuntHelper
         private IpcSystem IpcSystem { get; init; }
 
         public static ICallGateSubscriber<uint, byte, bool> TeleportIpc { get; private set; }
+        // 型別須與 Lifestream 的 IPCProvider.Teleport(uint, byte) -> bool 逐字一致（同名改型別＝IpcTypeMismatchError）。
+        public static ICallGateSubscriber<uint, byte, bool> LifestreamTeleportIpc { get; private set; }
+        public static IChatGui ChatGui { get; private set; }
         public static string PluginDir { get; set; } = string.Empty;
 
-        private SubmitDataPrompt SubmitDataPrompt { get; set; }
         private DebugUI DebugUI { get; set; }
 
 
@@ -56,8 +58,8 @@ namespace HuntHelper
             IFramework framework,
             ICommandManager commandManager,
             IClientState clientState,
-            IPlayerState playerState,
             IObjectTable objectTable,
+            IPlayerState playerState,
             IDataManager dataManager,
             IChatGui chatGui,
             IFlyTextGui flyTextGui,
@@ -84,22 +86,29 @@ namespace HuntHelper
             Configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
             Configuration.Initialize(pluginInterface);
 
-            TrainManager = new TrainManager(chatGui, gameGui, Path.Combine(pluginInterface.AssemblyLocation.Directory?.FullName!, @"Data\HuntTrain.json"));
-            HuntManager = new HuntManager(pluginInterface, TrainManager, chatGui, flyTextGui, Configuration.TTSVolume);
-            MapDataManager = new MapDataManager(Path.Combine(pluginInterface.AssemblyLocation.Directory?.FullName!, @"Data\SpawnPointData.json"));
+            var assemblyDir = pluginInterface.AssemblyLocation.Directory;
+            var configDir = pluginInterface.ConfigDirectory.FullName;
+            var trainFilePath = Path.Combine(configDir, "HuntTrain.json");
+            DataFiles.CopyNewestLegacyIfMissing(assemblyDir, @"Data\HuntTrain.json", trainFilePath, "列車清單");
+            TrainManager = new TrainManager(chatGui, gameGui, trainFilePath);
+            HuntManager = new HuntManager(pluginInterface, TrainManager, chatGui, flyTextGui, objectTable, Configuration.TTSVolume);
+            MapDataManager = new MapDataManager(
+                Path.Combine(assemblyDir?.FullName!, @"Data\SpawnPointData.json"),
+                Path.Combine(configDir, "SpawnPointState.json"),
+                DataFiles.FindLegacyCopies(assemblyDir, @"Data\SpawnPointData.json"));
 
-            MapUi = new MapUI(this.Configuration, clientState, playerState, objectTable, HuntManager, MapDataManager, gameGui);
+            MapUi = new MapUI(this.Configuration, clientState, objectTable, playerState, HuntManager, MapDataManager, gameGui);
             HuntTrainUI = new HuntTrainUI(TrainManager, Configuration);
             CounterUI = new CounterUI(clientState, chatGui, gameGui, Configuration, objectTable, fateTable);
             SpawnPointFinderUI = new SpawnPointFinderUI(MapDataManager, Configuration);
-            PointerUI = new PointerUI(HuntManager, Configuration, gameGui);
-            SubmitDataPrompt = new SubmitDataPrompt(Configuration);
+            PointerUI = new PointerUI(HuntManager, Configuration, gameGui, () => MapUi.MapVisible || MapUi.BackgroundScanActive);
 #if DEBUG
             DebugUI = new DebugUI(aeth, dataManager, clientState, HuntManager, objectTable);
 #endif
 
-            IpcSystem = new IpcSystem(pluginInterface, framework, TrainManager, HuntManager);
             TeleportIpc = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Teleport");
+            LifestreamTeleportIpc = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Lifestream.Teleport");
+            ChatGui = chatGui;
 
             CommandManager.AddHandler(MapWindowCommand, new CommandInfo(HuntMapCommand) { HelpMessage = GuiResources.PluginText["/hh helpmessage"] });
             CommandManager.AddHandler(MapWindowPresetOne, new CommandInfo(ApplyPresetOneCommand) { HelpMessage = GuiResources.PluginText["/hh1 helpmessage"] });
@@ -118,6 +127,9 @@ namespace HuntHelper
             pluginInterface.UiBuilder.Draw += DrawUI;
             pluginInterface.UiBuilder.OpenConfigUi += DrawConfigUI;
             pluginInterface.UiBuilder.OpenMainUi += HuntMapCommandGetRidOfValidationMsg;
+
+            // IPC 註冊放最後：之前任何一步擲例外都不會留下已對外公開的端點。
+            IpcSystem = new IpcSystem(pluginInterface, framework, TrainManager, HuntManager);
         }
 
         public void Dispose()
@@ -156,7 +168,7 @@ namespace HuntHelper
             Configuration.MapWindowVisible = MapUi.MapVisible;
 
             //todo idk delete this or comment out after dawntrail maps done
-            if (MapUi.MapVisible) MapUi.CheckMapImageVer();
+            if (MapUi.MapVisible) _ = MapUi.CheckMapImageVer();
         }
         private void HuntMapCommandGetRidOfValidationMsg()
         {
@@ -175,8 +187,12 @@ namespace HuntHelper
         private void CounterWindowCommand(string _, string __) => CounterUI.WindowVisible = !CounterUI.WindowVisible;
         private void SpawnPointWindowCommand(string _, string __) => SpawnPointFinderUI.WindowVisible = !SpawnPointFinderUI.WindowVisible;
 
+        private readonly HashSet<string> _loggedDrawErrors = new();
+
+        // 例外在這裡吞掉＝從 Dalamud 看是正常返回，沒人回收已推的樣式與沒 End 的視窗 ⇒ 自己收回進入前的深度。
         private void DrawUI()
         {
+            var depths = ImGuiRecovery.Capture();
             try
             {
                 MapUi.Draw();
@@ -187,14 +203,26 @@ namespace HuntHelper
 #if DEBUG
                 DebugUI.Draw();
 #endif
-
-                //uhh keeping this around for future expansions
-                if (Constants.NEW_EXPANSION) SubmitDataPrompt.Draw();
             }
             catch (Exception e)
             {
-                PluginLog.Error(e.Message);
-                if (e.StackTrace != null) PluginLog.Error(e.StackTrace);
+                try
+                {
+                    ImGuiRecovery.Unwind(depths);
+                }
+                catch (Exception unwindEx)
+                {
+                    PluginLog.Information($"[繪製] 收回 ImGui 狀態時又出錯：{unwindEx.Message}");
+                }
+
+                if (_loggedDrawErrors.Add($"{e.GetType().FullName}: {e.Message}"))
+                    PluginLog.Error(e, "Draw failed, all HuntHelper windows closed: {Message}", e.Message);
+                else
+                    PluginLog.Debug($"[繪製] 同一個例外再次發生（已記過）：{e.GetType().Name}: {e.Message}");
+
+                if (MapUi.SuspendBackgroundScanForSession())
+                    PluginLog.Information("[繪製] 繪製時發生例外，本場已暫停背景掃描；在地圖選項重新勾選背景掃描即可恢復。");
+
                 MapUi.MapVisible = false;
                 Configuration.MapWindowVisible = false;
                 HuntTrainUI.HuntTrainWindowVisible = false;

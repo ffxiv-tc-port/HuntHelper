@@ -15,6 +15,9 @@ public static class ExportImport
     }
 
 
+    // 匯入碼解壓後的上限；正常的列車／出現點碼遠小於此。
+    private const int MaxDecompressedBytes = 4 * 1024 * 1024;
+
     //if failed, returns original object. 
     public static T Import<T>(string importCode, T objectToDeserialiseTo)
     {
@@ -26,8 +29,7 @@ public static class ExportImport
         }
         catch (Exception e)
         {
-            /*PluginLog.Error(e.Message);
-            PluginLog.Error(e.StackTrace);*/
+            PluginLog.Information($"[匯入] 匯入碼讀不出來：{e.GetType().Name}: {e.Message}");
             return objectToDeserialiseTo;
         }
     }
@@ -52,7 +54,14 @@ public static class ExportImport
         using var output = new MemoryStream();
         using (var decompresser = new GZipStream(input, CompressionMode.Decompress))
         {
-            decompresser.CopyTo(output);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = decompresser.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (output.Length + read > MaxDecompressedBytes)
+                    throw new InvalidDataException($"decompressed size exceeds {MaxDecompressedBytes} bytes");
+                output.Write(buffer, 0, read);
+            }
         }
         return Encoding.UTF8.GetString(output.ToArray());
     }
