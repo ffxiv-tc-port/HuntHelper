@@ -24,7 +24,7 @@ public unsafe class TeleportManager
         #region ARR aetherytes
         //ARR
         new AetheryteData()
-            {AetheryteID = 8, SubIndex = 0, TerritoryID = 129, Position = new Vector2(0)}, //Limsa Lominsa Lower Decks
+            {AetheryteID = 8, SubIndex = 0, TerritoryID = 129, Position = new Vector2(9.6f, 11.2f)}, //Limsa Lominsa Lower Decks
         //middle la noscea
         new AetheryteData() {AetheryteID = 52, SubIndex = 0, TerritoryID = 134, Position = new Vector2(26f, 16.3f)}, //Summerford Farms
         //lower la noscea
@@ -41,7 +41,7 @@ public unsafe class TeleportManager
         new AetheryteData() {AetheryteID = 16, SubIndex = 0, TerritoryID = 180, Position = new Vector2(19.1f, 17.2f)}, //Camp Overlook
 
 
-        new AetheryteData() {AetheryteID = 2, SubIndex = 0, TerritoryID = 132, Position = new Vector2(0)}, //New Gridania
+        new AetheryteData() {AetheryteID = 2, SubIndex = 0, TerritoryID = 132, Position = new Vector2(11.9f, 11.8f)}, //New Gridania
         //central shroud
         new AetheryteData() {AetheryteID = 3, SubIndex = 0, TerritoryID = 148, Position = new Vector2(21.7f, 22.2f)}, //Bentbranch Meadows
         //east shroud
@@ -54,7 +54,7 @@ public unsafe class TeleportManager
 
 
         new AetheryteData()
-            {AetheryteID = 9, SubIndex = 0, TerritoryID = 130, Position = new Vector2(0)}, //Ul'dah - Steps of Nald
+            {AetheryteID = 9, SubIndex = 0, TerritoryID = 130, Position = new Vector2(8.4f, 7.9f)}, //Ul'dah - Steps of Nald
         //western thanalan
         new AetheryteData() {AetheryteID = 17, SubIndex = 0, TerritoryID = 140, Position = new Vector2(22.8f, 16.9f)}, //Horizon
         //central thanalan
@@ -91,7 +91,7 @@ public unsafe class TeleportManager
         new AetheryteData() { AetheryteID = 74, SubIndex = 0, TerritoryID = 402, Position = new Vector2(8.1f, 10.6f)}, //Helix
 
         //idylshire / dravanian hinterlands
-        new AetheryteData() { AetheryteID = 75, SubIndex = 0, TerritoryID = 478, Position = new Vector2(0)}, //Idyllshire
+        new AetheryteData() { AetheryteID = 75, SubIndex = 0, TerritoryID = 478, Position = new Vector2(7.6f, 5.7f)}, //Idyllshire
 
         //the dravanian forelands
         new AetheryteData() { AetheryteID = 76, SubIndex = 0, TerritoryID = 398, Position = new Vector2(33.2f, 23.1f)}, //Tailfeather
@@ -105,7 +105,7 @@ public unsafe class TeleportManager
 
         #region Stormblood aetherytes
         //SB
-        new AetheryteData() {AetheryteID = 104, SubIndex = 0, TerritoryID = 635, Position = new Vector2(0)}, //Rhalgr's Reach
+        new AetheryteData() {AetheryteID = 104, SubIndex = 0, TerritoryID = 635, Position = new Vector2(12.8f, 13.2f)}, //Rhalgr's Reach
         //the fringe
         new AetheryteData() {AetheryteID = 98, SubIndex = 0, TerritoryID = 612, Position = new Vector2(8.90f, 11.3f)}, //Castrum Oriens
         new AetheryteData() {AetheryteID = 99, SubIndex = 0, TerritoryID = 612, Position = new Vector2(29.8f, 26.4f)}, //The Peering Stones
@@ -119,7 +119,7 @@ public unsafe class TeleportManager
         new AetheryteData() {AetheryteID = 103, SubIndex = 0, TerritoryID = 621, Position = new Vector2(33.8f ,34.5f)}, //The Ala Mhigan Quarter
 
         //kugane
-        new AetheryteData() {AetheryteID = 111, SubIndex = 0, TerritoryID = 628, Position = new Vector2(0)}, //Kugane
+        new AetheryteData() {AetheryteID = 111, SubIndex = 0, TerritoryID = 628, Position = new Vector2(12.2f, 10.5f)}, //Kugane
 
         //the ruby sea
         new AetheryteData() {AetheryteID = 105, SubIndex = 0, TerritoryID = 613, Position = new Vector2(28.6f, 16.2f)}, //Tamamizu
@@ -184,7 +184,7 @@ public unsafe class TeleportManager
 
         //mare lamentorum
         new AetheryteData() {AetheryteID = 174, SubIndex = 0, TerritoryID = 959, Position = new Vector2(10.1f,34.5f)}, //Sinus Lacrimarum
-        new AetheryteData() { AetheryteID = 175, SubIndex = 0, TerritoryID = 959, Position = new Vector2()}, //Bestways Burrow
+        new AetheryteData() { AetheryteID = 175, SubIndex = 0, TerritoryID = 959, Position = new Vector2(21.5f, 11.2f)}, //Bestways Burrow
 
         //ultima thule
         new AetheryteData() {AetheryteID = 179, SubIndex = 0, TerritoryID = 960, Position = new Vector2(10.5f, 26.8f)}, //Reah Tahra
@@ -209,7 +209,7 @@ public unsafe class TeleportManager
         new AetheryteData() { AetheryteID = 202, SubIndex = 0, TerritoryID = 1188, Position = new Vector2(18.0f, 11.9f)}, //Ok'hanu
         new AetheryteData() { AetheryteID = 203, SubIndex = 0, TerritoryID = 1188, Position = new Vector2(32.2f, 25.6f)}, //Many Fires
         new AetheryteData() { AetheryteID = 204, SubIndex = 0, TerritoryID = 1188, Position = new Vector2(11.9f, 27.7f)}, //Earthenshire
-        new AetheryteData() { AetheryteID = 237, SubIndex = 0, TerritoryID = 1188, Position = new Vector2(36.5f, 17.2f)}, //Dock Poga
+        new AetheryteData() { AetheryteID = 238, SubIndex = 0, TerritoryID = 1188, Position = new Vector2(37.2f, 16.8f)}, //Dock Poga
 
         //Yak'tel
         new AetheryteData() { AetheryteID = 205, SubIndex = 0, TerritoryID = 1189, Position = new Vector2(13.5f, 12.8f)}, //Iq Br'aax
