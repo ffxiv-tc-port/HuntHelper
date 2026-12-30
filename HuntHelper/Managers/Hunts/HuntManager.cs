@@ -4,6 +4,7 @@ using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using HuntHelper.Gui.Resource;
 using HuntHelper.Managers.Hunts.Models;
 using HuntHelper.Managers.MapData.Models;
 using HuntHelper.Utilities;
@@ -26,16 +27,12 @@ public class HuntManager : IDisposable
     public static int HuntMapCount = 47;
     public readonly string ImageFolderPath;
 
-    private readonly Dictionary<HuntRank, List<Mob>> _arrDict;
-    private readonly Dictionary<HuntRank, List<Mob>> _hwDict;
-    private readonly Dictionary<HuntRank, List<Mob>> _shbDict;
-    private readonly Dictionary<HuntRank, List<Mob>> _sbDict;
-    private readonly Dictionary<HuntRank, List<Mob>> _ewDict;
-    private readonly Dictionary<HuntRank, List<Mob>> _dtDict;
-
-    // 攤平索引：ModelID (= IBattleNpc.NameId) -> HuntRank，載入資料時建一次。
-    // IsHunt/GetHuntRank 每偵對每個 nearby battle npc 都要查一次，逐字典線性掃太貴，所以建 O(1) 查表。
+    // 索引：ModelID (= IBattleNpc.NameId) -> HuntRank，載入資料時建一次（IsHunt/GetHuntRank 每幀都查）。
+    // 契約：等級以遊戲 NotoriousMonster（Rank 1/2/3 = B/A/S）為準，Data/HuntRankOverrides.json 只放遊戲表給不出的特例。
     private readonly Dictionary<uint, HuntRank> _modelIdToRankIndex = new();
+    private readonly HashSet<uint> _overriddenIds = new();
+    private string? _databaseText;
+    private bool _tableFallbackNotified;
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly IChatGui _chatGui;
     private readonly IFlyTextGui _flyTextGui;
@@ -129,12 +126,6 @@ public class HuntManager : IDisposable
 
     public HuntManager(IDalamudPluginInterface pluginInterface, TrainManager trainManager, IChatGui chatGui, IFlyTextGui flyTextGui, IObjectTable objectTable, int ttsVolume)
     {
-        _arrDict = new Dictionary<HuntRank, List<Mob>>();
-        _hwDict = new Dictionary<HuntRank, List<Mob>>();
-        _shbDict = new Dictionary<HuntRank, List<Mob>>();
-        _sbDict = new Dictionary<HuntRank, List<Mob>>();
-        _ewDict = new Dictionary<HuntRank, List<Mob>>();
-        _dtDict = new Dictionary<HuntRank, List<Mob>>();
         _currentMobs = new List<TrackedMob>();
         _previousMobNameIds = new HashSet<uint>();
         _pluginInterface = pluginInterface;
@@ -602,71 +593,83 @@ public class HuntManager : IDisposable
 
     public void LoadHuntData()
     {
-        var ARRJsonFiles = new List<string>
-        {
-            "./data/ARR-A.json",
-            "./data/ARR-B.json",
-            "./data/ARR-S.json",
-        };
+        _modelIdToRankIndex.Clear();
+        _overriddenIds.Clear();
+        _databaseText = null;
 
-        var HWJsonFiles = new List<string>
-        {
-            "./data/HW-A.json",
-            "./data/HW-B.json",
-            "./data/HW-S.json",
-        };
-        var SBJsonFiles = new List<string>
-        {
-            "./data/SB-A.json",
-            "./data/SB-B.json",
-            "./data/SB-S.json",
-        };
-        var ShBJsonFiles = new List<string>
-        {
-            "./data/ShB-A.json",
-            "./data/ShB-B.json",
-            "./data/ShB-S.json",
-        };
-        var EWJsonFiles = new List<string>
-        {
-            "./data/EW-A.json",
-            "./data/EW-B.json",
-            "./data/EW-S.json"
-        };
-        var DTJsonFiles = new List<string>
-        {
-            "./data/DT-A.json",
-            "./data/DT-B.json",
-            "./data/DT-S.json"
-        };
+        var fromGameTable = LoadRanksFromGameTable();
+        LoadRankOverrides();
 
-
-        LoadFilesIntoDic(new[] {
-            (_arrDict, ARRJsonFiles),
-            (_hwDict, HWJsonFiles),
-            (_sbDict, SBJsonFiles),
-            (_shbDict, ShBJsonFiles),
-            (_ewDict, EWJsonFiles),
-            (_dtDict, DTJsonFiles )
-        });
-
-        BuildModelIdToRankIndex();
+        if (!fromGameTable && !_tableFallbackNotified)
+        {
+            _tableFallbackNotified = true;
+            _chatGui.PrintError(GuiResources.HuntTrainGuiText["HuntRankTableFallback"]);
+        }
     }
 
-    // 依搜尋優先順序 (arr, hw, sb, shb, ew, dt) 建索引，
-    // 用 TryAdd 讓先出現的 era/rank 優先。
-    private void BuildModelIdToRankIndex()
+    private bool LoadRanksFromGameTable()
     {
-        _modelIdToRankIndex.Clear();
-        foreach (var dict in new[] { _arrDict, _hwDict, _sbDict, _shbDict, _ewDict, _dtDict })
+        try
         {
-            foreach (var kvp in dict)
+            foreach (var row in MapHelpers.DataManager.GetExcelSheet<Lumina.Excel.Sheets.NotoriousMonster>())
             {
-                foreach (var mob in kvp.Value)
-                {
-                    _modelIdToRankIndex.TryAdd(mob.ModelID, kvp.Key);
-                }
+                var id = row.BNpcName.RowId;
+                if (id == 0) continue;
+                var rank = row.Rank switch { 1 => HuntRank.B, 2 => HuntRank.A, 3 => HuntRank.S, _ => (HuntRank?)null };
+                if (rank is { } r) _modelIdToRankIndex.TryAdd(id, r);
             }
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Information($"[魔物表] 讀遊戲 NotoriousMonster 失敗，只剩覆寫名單：{ex.GetType().Name}: {ex.Message}");
+            _modelIdToRankIndex.Clear();
+        }
+        return _modelIdToRankIndex.Count > 0;
+    }
+
+    private void LoadRankOverrides()
+    {
+        const string path = "./data/HuntRankOverrides.json";
+        var fullPath = Path.Combine(_pluginInterface.AssemblyLocation.Directory?.FullName!, path);
+        if (!File.Exists(fullPath))
+        {
+            ErrorPopUpVisible = true;
+            ErrorMessage += $"File {path} missing... Please replace missing file(s).\n";
+            return;
+        }
+
+        List<Mob>? overrides;
+        try
+        {
+            overrides = JsonConvert.DeserializeObject<List<Mob>>(File.ReadAllText(fullPath));
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error($"[魔物表] 讀不出 {path}：{ex.Message}");
+            ErrorPopUpVisible = true;
+            ErrorMessage += $"File {path} is unreadable... Please replace the file.\n";
+            return;
+        }
+
+        foreach (var mob in overrides ?? new List<Mob>())
+        {
+            if (!Enum.TryParse<HuntRank>(mob.Rank, true, out var rank))
+            {
+                PluginLog.Warning($"[魔物表] 覆寫 {mob.Name}（{mob.ModelID}）的等級 \"{mob.Rank}\" 不認得，已略過。");
+                continue;
+            }
+
+            if (_modelIdToRankIndex.TryGetValue(mob.ModelID, out var gameRank))
+            {
+                if (gameRank == rank) continue;
+                PluginLog.Information($"[魔物表] 覆寫 {mob.Name}（{mob.ModelID}）：遊戲表 {gameRank}，採用覆寫 {rank}。");
+            }
+            else
+            {
+                PluginLog.Information($"[魔物表] 覆寫 {mob.Name}（{mob.ModelID}）：遊戲表沒有這隻，採用覆寫 {rank}。");
+            }
+            _modelIdToRankIndex[mob.ModelID] = rank;
+            _overriddenIds.Add(mob.ModelID);
         }
     }
 
@@ -676,18 +679,20 @@ public class HuntManager : IDisposable
         if (mapID is >= 397 and <= 402) return 95f;
         return 100f;
     }
-    //override tostring?
     public string GetDatabaseAsString()
     {
-        var text = string.Format("{0,-4} | {1,-26} | {2,-5} | {3,5}\n" +
-                   "--------------------------------------------------\n", "Rank", "Name", " ID", "Enabled");
-        text += DictToString(_arrDict);
-        text += DictToString(_hwDict);
-        text += DictToString(_sbDict);
-        text += DictToString(_shbDict);
-        text += DictToString(_ewDict);
-        text += DictToString(_dtDict);
-        return text;
+        if (_databaseText != null) return _databaseText;
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendFormat("{0,-4} | {1,-26} | {2,-5} | {3,8}\n", "Rank", "Name", " ID", "Source");
+        sb.Append("--------------------------------------------------\n");
+        var names = MapHelpers.DataManager.GetExcelSheet<Lumina.Excel.Sheets.BNpcName>();
+        foreach (var (id, rank) in _modelIdToRankIndex.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Select(kv => (kv.Key, kv.Value)))
+        {
+            var name = names.GetRowOrDefault(id)?.Singular.ToString() ?? string.Empty;
+            sb.AppendFormat("{0,-4} | {1,-26} | {2,5} | {3,8}\n", rank, name, id, _overriddenIds.Contains(id) ? "override" : "game");
+        }
+        return _databaseText = sb.ToString();
     }
     public bool IsHunt(uint modelID)
     {
@@ -727,49 +732,6 @@ public class HuntManager : IDisposable
         //just default to B if for some reason mob can't be found - shouldn't happen tho...
         return _modelIdToRankIndex.TryGetValue(modelID, out var rank) ? rank : HuntRank.B;
     }
-
-    private string DictToString(Dictionary<HuntRank, List<Mob>> dic)
-    {
-        var text = string.Empty;
-
-        foreach (var kvp in dic)
-        {
-            foreach (var mob in kvp.Value)
-            {
-                text += string.Format($"{mob.Rank,-4} | {mob.Name,-26} | {mob.ModelID,5} | {mob.IsEnabled,5}\n");
-            }
-
-            text += "\n";
-        }
-
-        return text += "\n--------------------------------------------------\n";
-    }
-
-    private void LoadFilesIntoDic((Dictionary<HuntRank, List<Mob>> dict, List<string> filePaths)[] toLoad)
-    {
-        foreach (var (dict, filePaths) in toLoad) LoadFilesIntoDic(dict, filePaths);
-    }
-
-    private void LoadFilesIntoDic(Dictionary<HuntRank, List<Mob>> dict, List<string> filePaths)
-    {
-        foreach (var path in filePaths)
-        {
-            if (!File.Exists(Path.Combine(_pluginInterface.AssemblyLocation.Directory?.FullName!, path)))
-            {
-                ErrorPopUpVisible = true;
-                ErrorMessage += $"File {path} missing... Please replace missing file(s).\n";
-                return;
-            }
-        }
-        var A = JsonConvert.DeserializeObject<List<Mob>>(File.ReadAllText(Path.Combine(_pluginInterface.AssemblyLocation.Directory?.FullName!, filePaths[0])));
-        var B = JsonConvert.DeserializeObject<List<Mob>>(File.ReadAllText(Path.Combine(_pluginInterface.AssemblyLocation.Directory?.FullName!, filePaths[1])));
-        var S = JsonConvert.DeserializeObject<List<Mob>>(File.ReadAllText(Path.Combine(_pluginInterface.AssemblyLocation.Directory?.FullName!, filePaths[2])));
-
-        if (A != null) dict.Add(HuntRank.A, A);
-        if (B != null) dict.Add(HuntRank.B, B);
-        if (S != null) dict.Add(HuntRank.S, S);
-    }
-
 
     private bool reload = false;
 

@@ -204,6 +204,8 @@
 		"TeleportRefused": "Lifestream 沒有送出傳送（可能正在戰鬥、詠唱，或還沒共鳴這個乙太之光）。",
 		"TeleportFailed": "傳送失敗：傳送插件回報了錯誤，詳情請看 /xllog。",
 		"AetheryteNotFound": "這個區域沒有乙太之光資料，無法傳送。",
+		"AetheryteTableFallback": "遊戲資料表查不到這個區域的乙太之光，改用內建舊表（可能不是離怪最近的一座）。",
+		"HuntRankTableFallback": "讀不到遊戲的狩獵魔物資料表，魔物等級只剩內建的覆寫名單，部分魔物可能不會通知。",
 
 
 		"DeleteWindowTitle": "刪除",

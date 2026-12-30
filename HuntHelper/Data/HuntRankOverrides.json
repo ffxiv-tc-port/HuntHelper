@@ -1,0 +1,20 @@
+[
+	{
+		"Name": "Forgiven Gossip",
+		"ModelID": 8916,
+		"Rank": "S",
+		"IsEnabled": "true"
+	},
+	{
+		"Name": "Ker Shroud",
+		"ModelID": 10616,
+		"Rank": "S",
+		"IsEnabled": "true"
+	},
+	{
+		"Name": "crystal incarnation",
+		"ModelID": 13407,
+		"Rank": "S",
+		"IsEnabled": "true"
+	}
+]

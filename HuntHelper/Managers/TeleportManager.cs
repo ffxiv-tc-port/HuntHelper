@@ -1,6 +1,7 @@
 ﻿using Dalamud.Plugin.Ipc.Exceptions;
 using HuntHelper.Gui.Resource;
 using HuntHelper.Managers.Hunts.Models;
+using HuntHelper.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +20,8 @@ public struct AetheryteData
 
 public unsafe class TeleportManager
 {
-    private List<AetheryteData> Aetherytes = new List<AetheryteData>()
+    // 遊戲資料表（Aetheryte＋MapMarker）讀不到時才用的舊表；平時不讀。
+    private static readonly List<AetheryteData> LegacyAetherytes = new List<AetheryteData>()
     {
         #region ARR aetherytes
         //ARR
@@ -234,6 +236,13 @@ public unsafe class TeleportManager
 
     public bool TeleportPluginNotFound = false;
 
+    // 區域 -> 乙太之光（地圖座標），第一次要用時從遊戲表建一次。
+    private Dictionary<uint, List<AetheryteData>>? _gameZones;
+    private bool _legacyFallbackNotified;
+
+    // 刻意不收：舊表註明 148（馬克連薩斯廣場）離狩獵區太遠、不建議傳過去。
+    private static readonly HashSet<uint> ExcludedAetherytes = new() { 148 };
+
     public void TeleportToHunt(HuntTrainMob mob)
     {
         var aeth = GetNearestAetheryte(mob.TerritoryID, mob.Position);
@@ -273,10 +282,10 @@ public unsafe class TeleportManager
         }
     }
 
-    /// <summary>內建乙太之光表沒有這個區域時的提示（表是寫死的，新區域要手動補）。</summary>
+    /// <summary>遊戲資料表與舊表都找不到這個區域的乙太之光時的提示。</summary>
     public static void ReportAetheryteNotFound(uint territoryId)
     {
-        PluginLog.Information($"[傳送] 內建乙太之光表沒有區域 {territoryId}。");
+        PluginLog.Information($"[傳送] 遊戲資料表與舊表都沒有區域 {territoryId} 的乙太之光。");
         Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["AetheryteNotFound"]);
     }
 
@@ -289,9 +298,13 @@ public unsafe class TeleportManager
 
     public AetheryteData? GetNearestAetheryte(uint territoryID, Vector2 mobPosition)
     {
-        var zoneAetherytes = Aetherytes.Where(a => a.TerritoryID == territoryID).ToList();
-        if (zoneAetherytes.Count() == 1) return zoneAetherytes[0];
-        if (zoneAetherytes.Count() == 0) return null;
+        if (!GetGameZones().TryGetValue(territoryID, out var zoneAetherytes) || zoneAetherytes.Count == 0)
+        {
+            zoneAetherytes = LegacyAetherytes.Where(a => a.TerritoryID == territoryID).ToList();
+            if (zoneAetherytes.Count == 0) return null;
+            NotifyLegacyFallback(territoryID);
+        }
+        if (zoneAetherytes.Count == 1) return zoneAetherytes[0];
 
         var aetheryte = zoneAetherytes[0];
         var smallestDist = Vector2.Distance(mobPosition, zoneAetherytes[0].Position);
@@ -306,4 +319,58 @@ public unsafe class TeleportManager
         }
         return aetheryte;
     }
+
+    private void NotifyLegacyFallback(uint territoryId)
+    {
+        PluginLog.Information($"[傳送] 遊戲資料表查不到區域 {territoryId} 的乙太之光，改用內建舊表。");
+        if (_legacyFallbackNotified) return;
+        _legacyFallbackNotified = true;
+        Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["AetheryteTableFallback"]);
+    }
+
+    private Dictionary<uint, List<AetheryteData>> GetGameZones() => _gameZones ??= BuildGameZones();
+
+    // 契約：只收「可傳送、看得見」的乙太之光；標記座標解不出來的跳過（絕不當成原點）。
+    // 標記只認該乙太之光所屬地圖的 MapMarkerRange，兩張地圖都有標記的城市水晶才不會取錯。
+    private static Dictionary<uint, List<AetheryteData>> BuildGameZones()
+    {
+        var zones = new Dictionary<uint, List<AetheryteData>>();
+        try
+        {
+            var dm = MapHelpers.DataManager;
+            var markers = new Dictionary<(uint Range, uint AetheryteId), (float X, float Y)>();
+            foreach (var m in dm.GetSubrowExcelSheet<Lumina.Excel.Sheets.MapMarker>().Flatten())
+                if (m.DataType == 3) markers.TryAdd((m.RowId, m.DataKey.RowId), (m.X, m.Y));
+
+            var maps = dm.GetExcelSheet<Lumina.Excel.Sheets.Map>();
+            foreach (var a in dm.GetExcelSheet<Lumina.Excel.Sheets.Aetheryte>())
+            {
+                if (a.RowId == 0 || !a.IsAetheryte || a.Invisible || ExcludedAetherytes.Contains(a.RowId)) continue;
+                var territoryId = a.Territory.RowId;
+                if (territoryId == 0) continue;
+
+                var mapId = a.Map.RowId != 0 ? a.Map.RowId : a.Territory.ValueNullable?.Map.RowId ?? 0;
+                if (!maps.TryGetRow(mapId, out var map) || map.SizeFactor == 0) continue;
+                if (!markers.TryGetValue((map.MapMarkerRange, a.RowId), out var pixel)) continue;
+
+                var scale = map.SizeFactor / 100f;
+                if (!zones.TryGetValue(territoryId, out var list)) zones[territoryId] = list = new List<AetheryteData>();
+                list.Add(new AetheryteData
+                {
+                    AetheryteID = a.RowId,
+                    SubIndex = 0,
+                    TerritoryID = territoryId,
+                    Position = new Vector2(PixelToMapCoord(pixel.X, scale), PixelToMapCoord(pixel.Y, scale)),
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Information($"[傳送] 讀遊戲乙太之光資料表失敗，之後一律用內建舊表：{ex.GetType().Name}: {ex.Message}");
+            zones.Clear();
+        }
+        return zones;
+    }
+
+    private static float PixelToMapCoord(float pixel, float scale) => 41f / scale * (pixel / 2048f) + 1f;
 }
