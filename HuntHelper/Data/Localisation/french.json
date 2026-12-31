@@ -201,6 +201,7 @@
 		"TeleportFailed": "Teleport failed: the teleport plugin reported an error. See /xllog for details.",
 		"AetheryteNotFound": "No aetheryte data for this zone, so there is nowhere to teleport to.",
 		"AetheryteTableFallback": "Game data has no aetheryte for this zone, so the built-in fallback table is used (it may not be the nearest one to the mob).",
+		"AethernetExitHint": "This zone has no aetheryte of its own. After teleporting to {0}, use the aethernet there to travel to \"{1}\"; the flag marks that exit.",
 		"HuntRankTableFallback": "Could not read the game's hunt monster table; only the built-in override list is available, so some monsters may not trigger notifications.",
 
 

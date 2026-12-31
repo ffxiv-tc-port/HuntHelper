@@ -620,6 +620,7 @@ public class HuntTrainUI : IDisposable
             }
             _trainManager.OpenMap((AetheryteData)aeth, mob);
             if (_teleportMeOnCommand && _teleToAetheryte) _teleportManager.TeleportToHunt(_mobList[nextIndex]);
+            else TeleportManager.AnnounceGateExit((AetheryteData)aeth);
         }
     }
 

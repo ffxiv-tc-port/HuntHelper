@@ -16,6 +16,12 @@ public struct AetheryteData
     internal uint TerritoryID;
     //in-game coords
     internal Vector2 Position;
+
+    // 區域沒有自己的乙太之光時：AetheryteID 是相鄰區域的主乙太之光，Position 是目標區地圖上
+    // 都市傳送網出口的座標；ExitAetheryteId 非 0 才是這種「主乙太之光＋傳送網一跳」。
+    internal uint ExitAetheryteId;
+    internal string? ExitName;
+    internal string? MainName;
 }
 
 public unsafe class TeleportManager
@@ -165,7 +171,7 @@ public unsafe class TeleportManager
 
         //the tempest
         new AetheryteData() {AetheryteID = 147, SubIndex = 0, TerritoryID = 818, Position = new Vector2(32.7f, 17.5f)}, //The Ondo Cups
-        //new AetheryteData() {AetheryteID = 148, SubIndex = 0, TerritoryID = 818, Position = new Vector2()}, //The Macarenses Angle - super far away, don't tele here stupid
+        new AetheryteData() {AetheryteID = 148, SubIndex = 0, TerritoryID = 818, Position = new Vector2(18.7f, 25.9f)}, //The Macarenses Angle
         #endregion
 
         #region Endwalker aetherytes
@@ -238,10 +244,9 @@ public unsafe class TeleportManager
 
     // 區域 -> 乙太之光（地圖座標），第一次要用時從遊戲表建一次。
     private Dictionary<uint, List<AetheryteData>>? _gameZones;
+    // 區域 -> 都市傳送網出口；只給「遊戲表與舊表都沒有自己的乙太之光」的區域用。
+    private Dictionary<uint, List<AetheryteData>>? _gateRoutes;
     private bool _legacyFallbackNotified;
-
-    // 刻意不收：舊表註明 148（馬克連薩斯廣場）離狩獵區太遠、不建議傳過去。
-    private static readonly HashSet<uint> ExcludedAetherytes = new() { 148 };
 
     public void TeleportToHunt(HuntTrainMob mob)
     {
@@ -257,7 +262,9 @@ public unsafe class TeleportManager
         // 對方處理器擲的例外會包成 TargetInvocationException 穿回來；在繪製路徑上被叫，一律接住。
         try
         {
-            if (!Plugin.LifestreamTeleportIpc.InvokeFunc(id, sub))
+            if (Plugin.LifestreamTeleportIpc.InvokeFunc(id, sub))
+                AnnounceGateExit((AetheryteData)aeth);
+            else
                 Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["TeleportRefused"]);
             return;
         }
@@ -270,6 +277,7 @@ public unsafe class TeleportManager
         try
         {
             Plugin.TeleportIpc.InvokeFunc(id, sub);
+            AnnounceGateExit((AetheryteData)aeth);
         }
         catch (IpcNotReadyError)
         {
@@ -296,13 +304,26 @@ public unsafe class TeleportManager
         Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["TeleportFailed"]);
     }
 
+    /// <summary>目標區沒有自己的乙太之光時，告訴玩家傳到主乙太之光後要走哪個都市傳送網出口。</summary>
+    // 不自動接著傳第二段：傳完才能操作傳送網，等到達再送指令會變成事件驅動的自動接手鏈。
+    public static void AnnounceGateExit(AetheryteData aeth)
+    {
+        if (aeth.ExitAetheryteId == 0) return;
+        PluginLog.Information(
+            $"[傳送] 區域 {aeth.TerritoryID} 沒有自己的乙太之光：傳到 {aeth.AetheryteID}（{aeth.MainName}），再用都市傳送網前往 {aeth.ExitAetheryteId}（{aeth.ExitName}）。");
+        Plugin.ChatGui.Print(string.Format(GuiResources.HuntTrainGuiText["AethernetExitHint"], aeth.MainName, aeth.ExitName));
+    }
+
     public AetheryteData? GetNearestAetheryte(uint territoryID, Vector2 mobPosition)
     {
-        if (!GetGameZones().TryGetValue(territoryID, out var zoneAetherytes) || zoneAetherytes.Count == 0)
+        EnsureGameTables();
+        if (!_gameZones!.TryGetValue(territoryID, out var zoneAetherytes) || zoneAetherytes.Count == 0)
         {
             zoneAetherytes = LegacyAetherytes.Where(a => a.TerritoryID == territoryID).ToList();
-            if (zoneAetherytes.Count == 0) return null;
-            NotifyLegacyFallback(territoryID);
+            if (zoneAetherytes.Count > 0)
+                NotifyLegacyFallback(territoryID);
+            else if (!_gateRoutes!.TryGetValue(territoryID, out zoneAetherytes) || zoneAetherytes.Count == 0)
+                return null;
         }
         if (zoneAetherytes.Count == 1) return zoneAetherytes[0];
 
@@ -328,7 +349,12 @@ public unsafe class TeleportManager
         Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["AetheryteTableFallback"]);
     }
 
-    private Dictionary<uint, List<AetheryteData>> GetGameZones() => _gameZones ??= BuildGameZones();
+    private void EnsureGameTables()
+    {
+        if (_gameZones != null) return;
+        _gameZones = BuildGameZones();
+        _gateRoutes = BuildGateRoutes(_gameZones);
+    }
 
     // 契約：只收「可傳送、看得見」的乙太之光；標記座標解不出來的跳過（絕不當成原點）。
     // 標記只認該乙太之光所屬地圖的 MapMarkerRange，兩張地圖都有標記的城市水晶才不會取錯。
@@ -345,7 +371,7 @@ public unsafe class TeleportManager
             var maps = dm.GetExcelSheet<Lumina.Excel.Sheets.Map>();
             foreach (var a in dm.GetExcelSheet<Lumina.Excel.Sheets.Aetheryte>())
             {
-                if (a.RowId == 0 || !a.IsAetheryte || a.Invisible || ExcludedAetherytes.Contains(a.RowId)) continue;
+                if (a.RowId == 0 || !a.IsAetheryte || a.Invisible) continue;
                 var territoryId = a.Territory.RowId;
                 if (territoryId == 0) continue;
 
@@ -370,6 +396,56 @@ public unsafe class TeleportManager
             zones.Clear();
         }
         return zones;
+    }
+
+    // 契約：只替「沒有自己乙太之光」的區域建路線——都市傳送網的隱形出口（區域內、非乙太之光、有 Level 座標）
+    // 配上同一組傳送網的主乙太之光（可見、可傳送）；Position 是出口在該區地圖上的座標，解不出來就跳過。
+    private static Dictionary<uint, List<AetheryteData>> BuildGateRoutes(Dictionary<uint, List<AetheryteData>> own)
+    {
+        var routes = new Dictionary<uint, List<AetheryteData>>();
+        try
+        {
+            var dm = MapHelpers.DataManager;
+            var sheet = dm.GetExcelSheet<Lumina.Excel.Sheets.Aetheryte>();
+            var maps = dm.GetExcelSheet<Lumina.Excel.Sheets.Map>();
+
+            var mains = new Dictionary<byte, Lumina.Excel.Sheets.Aetheryte>();
+            foreach (var a in sheet)
+                if (a.RowId != 0 && a.IsAetheryte && !a.Invisible && a.AethernetGroup != 0)
+                    mains.TryAdd(a.AethernetGroup, a);
+
+            foreach (var gate in sheet)
+            {
+                if (gate.RowId == 0 || gate.IsAetheryte || !gate.Invisible || gate.AethernetGroup == 0) continue;
+                var territoryId = gate.Territory.RowId;
+                if (territoryId == 0 || own.ContainsKey(territoryId)) continue;
+                if (!mains.TryGetValue(gate.AethernetGroup, out var main)) continue;
+
+                var level = gate.Level[0].ValueNullable;
+                var mapId = gate.Territory.ValueNullable?.Map.RowId ?? 0;
+                if (level == null || !maps.TryGetRow(mapId, out var map) || map.SizeFactor == 0) continue;
+
+                if (!routes.TryGetValue(territoryId, out var list)) routes[territoryId] = list = new List<AetheryteData>();
+                list.Add(new AetheryteData
+                {
+                    AetheryteID = main.RowId,
+                    SubIndex = 0,
+                    TerritoryID = territoryId,
+                    Position = new Vector2(
+                        Dalamud.Utility.MapUtil.ConvertWorldCoordXZToMapCoord(level.Value.X, map.SizeFactor, map.OffsetX),
+                        Dalamud.Utility.MapUtil.ConvertWorldCoordXZToMapCoord(level.Value.Z, map.SizeFactor, map.OffsetY)),
+                    ExitAetheryteId = gate.RowId,
+                    ExitName = gate.AethernetName.ValueNullable?.Name.ToString(),
+                    MainName = main.PlaceName.ValueNullable?.Name.ToString(),
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Information($"[傳送] 讀遊戲都市傳送網出口資料失敗，沒有自己乙太之光的區域將無法傳送：{ex.GetType().Name}: {ex.Message}");
+            routes.Clear();
+        }
+        return routes;
     }
 
     private static float PixelToMapCoord(float pixel, float scale) => 41f / scale * (pixel / 2048f) + 1f;

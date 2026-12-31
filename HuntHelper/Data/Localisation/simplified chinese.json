@@ -202,6 +202,7 @@
 		"TeleportFailed": "传送失败：传送插件回报了错误，详情请看 /xllog。",
 		"AetheryteNotFound": "这个区域没有以太之光资料，无法传送。",
 		"AetheryteTableFallback": "游戏数据表查不到这个区域的以太之光，改用内置旧表（可能不是离怪最近的一座）。",
+		"AethernetExitHint": "这个区域没有自己的以太之光：传送到「{0}」后，请使用都市传送网前往「{1}」，旗标就是这个出口的位置。",
 		"HuntRankTableFallback": "读不到游戏的狩猎魔物数据表，魔物等级只剩内置的覆写名单，部分魔物可能不会通知。",
 
 
