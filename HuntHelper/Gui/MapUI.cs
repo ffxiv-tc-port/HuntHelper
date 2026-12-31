@@ -32,6 +32,10 @@ namespace HuntHelper.Gui
         private readonly HuntManager _huntManager;
         private readonly MapDataManager _mapDataManager;
         private readonly IGameGui _gameGui;
+        private readonly HuntHistory _huntHistory;
+
+        /// <summary>選項面板「狩獵紀錄」按鈕；由 Plugin 接到紀錄視窗的開關。</summary>
+        public Action? ToggleHistoryWindow { get; set; }
 
         private string _territoryName;
         private string WorldName => _objectTable.LocalPlayer?.CurrentWorld.ValueNullable?.Name.ToString() ?? "Not Found";
@@ -225,7 +229,7 @@ namespace HuntHelper.Gui
 
         public MapUI(Configuration configuration, IClientState clientState,
             IObjectTable objectTable, IPlayerState playerState, HuntManager huntManager,
-            MapDataManager mapDataManager, IGameGui gameGui)
+            MapDataManager mapDataManager, IGameGui gameGui, HuntHistory huntHistory)
         {
             _configuration = configuration;
 
@@ -235,6 +239,7 @@ namespace HuntHelper.Gui
             _huntManager = huntManager;
             _mapDataManager = mapDataManager;
             _gameGui = gameGui;
+            _huntHistory = huntHistory;
             if (!huntManager.DontUseSynthesizer)
                 _ttsVoiceName = huntManager.TTS.Voice.Name; // load default voice first, then from settings if avail.
             _territoryName = string.Empty;
@@ -741,6 +746,10 @@ namespace HuntHelper.Gui
                     ImGui.SameLine();
                     ImGuiUtil.ImGui_HelpMarker(GuiResources.MapGuiText["LoadedHuntDataButtonToolTip"]);
                     DrawDataBaseWindow();
+
+                    if (ImGui.Button(GuiResources.HistoryGuiText["OpenButton"])) ToggleHistoryWindow?.Invoke();
+                    ImGui.SameLine();
+                    ImGuiUtil.ImGui_HelpMarker(GuiResources.HistoryGuiText["OpenButtonToolTip"]);
 
                     /*ImGui.TextUnformatted($"{ImGui.GetWindowSize()}");
                     ImGui.TextUnformatted($"{ImGui.GetContentRegionAvail()}");*/
@@ -1800,13 +1809,23 @@ namespace HuntHelper.Gui
         {
             // 背景掃描開著時每幀都跑：附近沒有狩獵怪就不建清單。
             List<IBattleNpc>? nearbyMobs = null;
+            var nowUtc = DateTime.UtcNow;
+            _huntHistory.MarkScanned(nowUtc);
+            uint historyWorldId = 0, historyMapId = 0, historyInstance = 0;
             //sift through and add any hunt mobs to new list
             foreach (var obj in _objectTable)
             {
                 if (obj is not IBattleNpc mob) continue;
                 if (!_huntManager.IsHunt(mob.NameId)) continue;
+                if (nearbyMobs == null)
+                {
+                    historyWorldId = _objectTable.LocalPlayer?.CurrentWorld.RowId ?? 0;
+                    historyMapId = MapHelpers.GetMapID(_territoryId);
+                    historyInstance = Instance;
+                }
                 (nearbyMobs ??= new List<IBattleNpc>()).Add(mob);
                 _huntManager.AddToTrain(mob, _territoryId, MapHelpers.GetMapID(_territoryId), Instance, _territoryName, _mapZoneScale);
+                RecordHistory(mob, historyWorldId, historyMapId, historyInstance, nowUtc);
             }
 
             if (nearbyMobs == null)
@@ -1838,6 +1857,21 @@ namespace HuntHelper.Gui
                 PointToMobsBecauseBlind(item.Rank, item.Mob));*/
         }
 
+
+        // 只抄當幀的純值進紀錄；名稱等字串只在新增那一筆時取，平常每幀零配置。
+        private void RecordHistory(IBattleNpc mob, uint worldId, uint mapId, uint instance, DateTime nowUtc)
+        {
+            var sighting = new HuntSighting(worldId, _territoryId, mapId, instance, mob.NameId, mob.GameObjectId,
+                _huntManager.GetHuntRank(mob.NameId), MapHelpers.ConvertToMapCoordinate(mob.Position, _mapZoneScale),
+                mob.CurrentHp, mob.MaxHp);
+            var entry = _huntHistory.Observe(sighting, nowUtc, out var isNew);
+            if (!isNew) return;
+
+            entry.Name = mob.Name.TextValue;
+            entry.MapName = _territoryName;
+            entry.WorldName = _objectTable.LocalPlayer?.CurrentWorld.ValueNullable?.Name.ToString() ?? string.Empty;
+            PluginLog.Information($"[狩獵紀錄] 新增 {entry.Name}（{entry.Rank}；世界 {entry.WorldName}／{entry.MapName}／副本 {instance}）。");
+        }
 
         private void DrawMobIcon(IBattleNpc mob)
         {

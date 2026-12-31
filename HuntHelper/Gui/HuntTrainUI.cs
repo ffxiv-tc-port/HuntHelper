@@ -62,14 +62,14 @@ public class HuntTrainUI : IDisposable
         set => _huntTrainWindowVisible = value;
     }
 
-    public HuntTrainUI(TrainManager trainManager, Configuration config)
+    public HuntTrainUI(TrainManager trainManager, Configuration config, TeleportManager teleportManager)
     {
         _trainManager = trainManager;
         _mobList = _trainManager.HuntTrain;
         _config = config;
         _importedTrain = _trainManager.ImportedTrain;
         LoadSettings();
-        _teleportManager = new TeleportManager();
+        _teleportManager = teleportManager;
     }
 
     public void Draw()
@@ -619,7 +619,7 @@ public class HuntTrainUI : IDisposable
                 return;
             }
             _trainManager.OpenMap((AetheryteData)aeth, mob);
-            if (_teleportMeOnCommand && _teleToAetheryte) _teleportManager.TeleportToHunt(_mobList[nextIndex]);
+            if (_teleportMeOnCommand && _teleToAetheryte) _teleportManager.TeleportTo((AetheryteData)aeth);
             else TeleportManager.AnnounceGateExit((AetheryteData)aeth);
         }
     }

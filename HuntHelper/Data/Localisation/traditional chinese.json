@@ -14,7 +14,8 @@
 		"NewExpansionPromptMessage": "是否提交找到的重生點，協助製作 **INSERT EXPANSION NAME HERE** 的狩獵地圖圖片？\n（這是 HuntHelper 的提示喔）",
 		"NewExpansionPromptYesButton": "是，不要再顯示這個訊息",
 		"NewExpansionPromptNoButton": "否 :(，不要再顯示這個訊息",
-		"NewExpansionPromptInfo": "你可以在主地圖介面的設定中選擇加入或退出。"
+		"NewExpansionPromptInfo": "你可以在主地圖介面的設定中選擇加入或退出。",
+		"/hhl helpmessage": "開啟狩獵紀錄視窗"
 	},
 	"Map": {
 		"ErrorLoadingDataMessage": "載入資料時發生錯誤",
@@ -227,7 +228,9 @@
 		"UpdateLastSeenCheckboxToolTip": "匯入新魔物，並在適用時更新舊魔物的上次發現時間",
 		"ShowMapName": "顯示地圖名稱",
 		"CosmeticTreeNode": "外觀",
-		"IPCTreeNode": "IPC 相關"
+		"IPCTreeNode": "IPC 相關",
+		"AetheryteNotAttunedFallback": "最近的乙太之光「{0}」還沒共鳴，改傳送到已共鳴的「{1}」。",
+		"AetheryteNoneAttuned": "這個區域的乙太之光都還沒共鳴，照舊選最近的「{0}」（可能無法傳送）。"
 	},
 
 	"SpawnPointFinder": {
@@ -269,6 +272,48 @@
 		"FateOpenMapToolTip": "點擊 FATE 可在地圖上查看。",
 		"FateUpcomingMessage": "即將出現或需要觸發 - 若未及時觸發可能會失敗",
 		"FatesHeader": "FATE"
+	},
+	"History": {
+		"WindowTitle": "狩獵紀錄",
+		"OpenButton": "狩獵紀錄",
+		"OpenButtonToolTip": "開啟狩獵紀錄視窗（/hhl）：列出最近看過的狩獵魔物。",
+		"Recording": "記錄中",
+		"RecordingToolTip": "只記錄自己在附近看到的狩獵魔物（狩獵地圖開著或背景掃描開著時）。\n只存在記憶體，重新載入插件就會清空，不會送出任何資料。",
+		"NotRecording": "目前沒有在記錄",
+		"NotRecordingToolTip": "狩獵地圖沒開（或已收起），背景掃描也沒開或已暫停。\n打開狩獵地圖（/hh），或在地圖選項勾選背景掃描，就會開始記錄。",
+		"ClearButton": "清除",
+		"SettingsHeader": "顯示時間設定",
+		"UsageToolTip": "左鍵點一列：在地圖上標記並開啟地圖。\n右鍵點一列：印到聊天欄、傳送、移除。\n已擊殺的列以灰色顯示。",
+		"TabAll": "全部",
+		"Empty": "沒有紀錄。",
+		"ColName": "名稱",
+		"ColLocation": "地點",
+		"ColWorld": "伺服器",
+		"ColHp": "HP",
+		"ColStatus": "狀態",
+		"ColLastSeen": "上次看到",
+		"ColKilled": "擊殺",
+		"HpLastKnownToolTip": "上次看到時的 HP；離開範圍後不會更新。",
+		"StatusKilled": "已擊殺",
+		"StatusAlive": "存活",
+		"StatusOutOfRange": "不在範圍",
+		"StatusOutOfRangeToolTip": "已離開掃描範圍，無法得知現在是否還活著。",
+		"KilledUnknownToolTip": "不知道：沒有看到牠被擊殺（離開範圍或沒在記錄時被打倒的不會記到）。",
+		"MenuPrintToChat": "印到聊天欄（只有自己看得到）",
+		"MenuTeleport": "傳送到最近的乙太之光",
+		"MenuTeleportOtherWorldToolTip": "這筆紀錄不在目前所在的伺服器，無法傳送。",
+		"MenuRemove": "移除",
+		"AliveMinutes": "存活顯示（S／A，分鐘）",
+		"AliveMinutesToolTip": "存活中的 S／A 級魔物在最後一次看到後顯示多久。",
+		"AliveMinutesB": "存活顯示（B，分鐘）",
+		"AliveMinutesBToolTip": "存活中的 B 級魔物在最後一次看到後顯示多久。",
+		"DeadMinutes": "擊殺後顯示（分鐘）",
+		"DeadMinutesToolTip": "看到被擊殺後顯示多久。\nB 級很快就會重新出現，擊殺後最多只顯示 5 秒。",
+		"SecondsAgo": "{0} 秒前",
+		"MinutesAgo": "{0} 分前",
+		"HoursAgo": "{0} 小時 {1} 分前",
+		"Unknown": "不知道",
+		"SeenDetailsToolTip": "首次發現：{0}\n上次看到：{1}\n上次滿血：{2}"
 	}
 
 }

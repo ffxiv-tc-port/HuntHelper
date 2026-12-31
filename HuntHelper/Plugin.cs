@@ -29,6 +29,7 @@ namespace HuntHelper
         private const string NextHuntInTrainAetheryteCommand = "/hhna";
         private const string CounterCommand = "/hhc";
         private const string SpawnPointCommand = "/hhr";
+        private const string HistoryCommand = "/hhl";
         private const string DebugCommand = "/hhdebug";
         [PluginService] internal static ITextureProvider TextureProvider { get; private set; } = null!;
         private ICommandManager CommandManager { get; init; }
@@ -38,6 +39,7 @@ namespace HuntHelper
         private CounterUI CounterUI { get; init; }
         private PointerUI PointerUI { get; init; }
         private SpawnPointFinderUI SpawnPointFinderUI { get; init; }
+        private HuntHistoryUI HuntHistoryUI { get; init; }
 
         private HuntManager HuntManager { get; init; }
         private TrainManager TrainManager { get; init; }
@@ -97,8 +99,13 @@ namespace HuntHelper
                 Path.Combine(configDir, "SpawnPointState.json"),
                 DataFiles.FindLegacyCopies(assemblyDir, @"Data\SpawnPointData.json"));
 
-            MapUi = new MapUI(this.Configuration, clientState, objectTable, playerState, HuntManager, MapDataManager, gameGui);
-            HuntTrainUI = new HuntTrainUI(TrainManager, Configuration);
+            var huntHistory = new HuntHistory(HuntHistoryDecay.FromSeconds(
+                Configuration.HuntHistoryAliveSeconds, Configuration.HuntHistoryAliveSecondsB, Configuration.HuntHistoryDeadSeconds));
+            var teleportManager = new TeleportManager(aeth);
+            MapUi = new MapUI(this.Configuration, clientState, objectTable, playerState, HuntManager, MapDataManager, gameGui, huntHistory);
+            HuntTrainUI = new HuntTrainUI(TrainManager, Configuration, teleportManager);
+            HuntHistoryUI = new HuntHistoryUI(huntHistory, TrainManager, teleportManager, Configuration, objectTable);
+            MapUi.ToggleHistoryWindow = () => HuntHistoryUI.WindowVisible = !HuntHistoryUI.WindowVisible;
             CounterUI = new CounterUI(clientState, chatGui, gameGui, Configuration, objectTable, fateTable);
             SpawnPointFinderUI = new SpawnPointFinderUI(MapDataManager, Configuration);
             PointerUI = new PointerUI(HuntManager, Configuration, gameGui, () => MapUi.MapVisible || MapUi.BackgroundScanActive);
@@ -123,6 +130,7 @@ namespace HuntHelper
 #endif
             CommandManager.AddHandler(CounterCommand, new CommandInfo(CounterWindowCommand) { HelpMessage = GuiResources.PluginText["/hhc helpmessage"] });
             CommandManager.AddHandler(SpawnPointCommand, new CommandInfo(SpawnPointWindowCommand) { HelpMessage = GuiResources.PluginText["/hhr helpmessage"] });
+            CommandManager.AddHandler(HistoryCommand, new CommandInfo(HistoryWindowCommand) { HelpMessage = GuiResources.PluginText["/hhl helpmessage"] });
 
             pluginInterface.UiBuilder.Draw += DrawUI;
             pluginInterface.UiBuilder.OpenConfigUi += DrawConfigUI;
@@ -156,6 +164,7 @@ namespace HuntHelper
             CommandManager.RemoveHandler(NextHuntInTrainCommand);
             CommandManager.RemoveHandler(CounterCommand);
             CommandManager.RemoveHandler(SpawnPointCommand);
+            CommandManager.RemoveHandler(HistoryCommand);
 
             HuntManager.Dispose();
             TrainManager.Dispose();
@@ -186,6 +195,7 @@ namespace HuntHelper
         private void GetNextMobAetheryteCommand(string _, string __) => HuntTrainUI.GetNextMobNearestAetheryte();
         private void CounterWindowCommand(string _, string __) => CounterUI.WindowVisible = !CounterUI.WindowVisible;
         private void SpawnPointWindowCommand(string _, string __) => SpawnPointFinderUI.WindowVisible = !SpawnPointFinderUI.WindowVisible;
+        private void HistoryWindowCommand(string _, string __) => HuntHistoryUI.WindowVisible = !HuntHistoryUI.WindowVisible;
 
         private readonly HashSet<string> _loggedDrawErrors = new();
 
@@ -199,6 +209,7 @@ namespace HuntHelper
                 HuntTrainUI.Draw();
                 CounterUI.Draw();
                 SpawnPointFinderUI.Draw();
+                HuntHistoryUI.Draw();
                 PointerUI.Draw();
 #if DEBUG
                 DebugUI.Draw();
@@ -228,6 +239,7 @@ namespace HuntHelper
                 HuntTrainUI.HuntTrainWindowVisible = false;
                 CounterUI.WindowVisible = false;
                 SpawnPointFinderUI.WindowVisible = false;
+                HuntHistoryUI.WindowVisible = false;
             }
         }
 

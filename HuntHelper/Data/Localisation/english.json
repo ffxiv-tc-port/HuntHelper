@@ -14,7 +14,8 @@
 		"NewExpansionPromptMessage": "submit found spawn points to help make **INSERT EXPANSION NAME HERE** hunt map images?\n(this is from hunthelper btw)",
 		"NewExpansionPromptYesButton": "yes, never show me this again",
 		"NewExpansionPromptNoButton": "no :(, never show me this again",
-		"NewExpansionPromptInfo": "You can opt in / out from the settings on the main map ui."
+		"NewExpansionPromptInfo": "You can opt in / out from the settings on the main map ui.",
+		"/hhl helpmessage": "Opens the Hunt Log window"
 	},
 	"Map": {
 		"ErrorLoadingDataMessage": "Error loading data",
@@ -227,7 +228,9 @@
 		"UpdateLastSeenCheckboxToolTip": "Imports new mobs and updates old mobs Last Seen times, if applicable",
 		"ShowMapName": "Show Map Name",
 		"CosmeticTreeNode": "cosmetic",
-		"IPCTreeNode": "IPCRelatedStuffIdk"
+		"IPCTreeNode": "IPCRelatedStuffIdk",
+		"AetheryteNotAttunedFallback": "The nearest aetheryte \"{0}\" is not attuned yet; teleporting to the attuned \"{1}\" instead.",
+		"AetheryteNoneAttuned": "None of this zone's aetherytes are attuned yet; using the nearest \"{0}\" as before (the teleport may fail)."
 	},
 	
 	"SpawnPointFinder": {
@@ -269,6 +272,48 @@
 		"FateOpenMapToolTip": "Click a Fate to see it on the map.",
 		"FateUpcomingMessage": "upcoming or requires activation - can fail if not activated in time",
 		"FatesHeader": "Fates"
+	},
+	"History": {
+		"WindowTitle": "Hunt Log",
+		"OpenButton": "Hunt Log",
+		"OpenButtonToolTip": "Opens the Hunt Log window (/hhl): hunt marks you have seen recently.",
+		"Recording": "Recording",
+		"RecordingToolTip": "Only records hunt marks you see nearby yourself (while the hunt map or background scan is on).\nKept in memory only: cleared when the plugin reloads. Nothing is sent anywhere.",
+		"NotRecording": "Not recording right now",
+		"NotRecordingToolTip": "The hunt map is closed (or collapsed) and background scan is off or paused.\nOpen the hunt map (/hh) or enable Background Scan in the map options to start recording.",
+		"ClearButton": "Clear",
+		"SettingsHeader": "Display time settings",
+		"UsageToolTip": "Left-click a row: place a flag and open the map.\nRight-click a row: print to chat, teleport, remove.\nKilled marks are shown greyed out.",
+		"TabAll": "All",
+		"Empty": "No records.",
+		"ColName": "Name",
+		"ColLocation": "Location",
+		"ColWorld": "World",
+		"ColHp": "HP",
+		"ColStatus": "Status",
+		"ColLastSeen": "Last seen",
+		"ColKilled": "Killed",
+		"HpLastKnownToolTip": "HP when last seen; not updated after it left range.",
+		"StatusKilled": "Killed",
+		"StatusAlive": "Alive",
+		"StatusOutOfRange": "Out of range",
+		"StatusOutOfRangeToolTip": "Left scan range; whether it is still alive is unknown.",
+		"KilledUnknownToolTip": "Unknown: the kill was not seen (kills while out of range or while not recording are not recorded).",
+		"MenuPrintToChat": "Print to chat (only you can see it)",
+		"MenuTeleport": "Teleport to nearest aetheryte",
+		"MenuTeleportOtherWorldToolTip": "This record is on a different world from the one you are on, so teleport is unavailable.",
+		"MenuRemove": "Remove",
+		"AliveMinutes": "Alive, S/A (minutes)",
+		"AliveMinutesToolTip": "How long a living S/A rank stays listed after it was last seen.",
+		"AliveMinutesB": "Alive, B (minutes)",
+		"AliveMinutesBToolTip": "How long a living B rank stays listed after it was last seen.",
+		"DeadMinutes": "After kill (minutes)",
+		"DeadMinutesToolTip": "How long a mark stays listed after its kill was seen.\nB ranks respawn quickly, so they stay at most 5 seconds after the kill.",
+		"SecondsAgo": "{0}s ago",
+		"MinutesAgo": "{0}m ago",
+		"HoursAgo": "{0}h {1}m ago",
+		"Unknown": "unknown",
+		"SeenDetailsToolTip": "First found: {0}\nLast seen: {1}\nLast at full HP: {2}"
 	}
 	
 }

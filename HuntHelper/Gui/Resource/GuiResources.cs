@@ -14,6 +14,7 @@ public class GuiResources
     public static readonly Dictionary<string, string> HuntTrainGuiText = new();
     public static readonly Dictionary<string, string> SpawnPointerFinderGuiText = new();
     public static readonly Dictionary<string, string> CounterGuiText = new();
+    public static readonly Dictionary<string, string> HistoryGuiText = new();
     public static string Language = string.Empty;
 
 
@@ -86,6 +87,9 @@ public class GuiResources
                         break;
                     case "Counter":
                         AddToDictionary(CounterGuiText, kvp.Value);
+                        break;
+                    case "History":
+                        AddToDictionary(HistoryGuiText, kvp.Value);
                         break;
                 }
             }

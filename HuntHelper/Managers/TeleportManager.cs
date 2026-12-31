@@ -1,4 +1,5 @@
 ﻿using Dalamud.Plugin.Ipc.Exceptions;
+using Dalamud.Plugin.Services;
 using HuntHelper.Gui.Resource;
 using HuntHelper.Managers.Hunts.Models;
 using HuntHelper.Utilities;
@@ -242,6 +243,13 @@ public unsafe class TeleportManager
 
     public bool TeleportPluginNotFound = false;
 
+    private readonly IAetheryteList _aetheryteList;
+
+    public TeleportManager(IAetheryteList aetheryteList)
+    {
+        _aetheryteList = aetheryteList;
+    }
+
     // 區域 -> 乙太之光（地圖座標），第一次要用時從遊戲表建一次。
     private Dictionary<uint, List<AetheryteData>>? _gameZones;
     // 區域 -> 都市傳送網出口；只給「遊戲表與舊表都沒有自己的乙太之光」的區域用。
@@ -256,14 +264,20 @@ public unsafe class TeleportManager
             ReportAetheryteNotFound(mob.TerritoryID);
             return;
         }
-        var id = ((AetheryteData)aeth).AetheryteID;
-        var sub = ((AetheryteData)aeth).SubIndex;
+        TeleportTo((AetheryteData)aeth);
+    }
+
+    /// <summary>傳送到已選好的乙太之光（呼叫端先用 <see cref="GetNearestAetheryte"/> 選，提示只出一次）。</summary>
+    public void TeleportTo(AetheryteData aeth)
+    {
+        var id = aeth.AetheryteID;
+        var sub = aeth.SubIndex;
         // Lifestream 優先，只有它沒載入才退回 Teleporter；回 false＝載入了但這次做不到（原因 Lifestream 自己記 log），不改走 Teleporter。
         // 對方處理器擲的例外會包成 TargetInvocationException 穿回來；在繪製路徑上被叫，一律接住。
         try
         {
             if (Plugin.LifestreamTeleportIpc.InvokeFunc(id, sub))
-                AnnounceGateExit((AetheryteData)aeth);
+                AnnounceGateExit(aeth);
             else
                 Plugin.ChatGui.PrintError(GuiResources.HuntTrainGuiText["TeleportRefused"]);
             return;
@@ -277,7 +291,7 @@ public unsafe class TeleportManager
         try
         {
             Plugin.TeleportIpc.InvokeFunc(id, sub);
-            AnnounceGateExit((AetheryteData)aeth);
+            AnnounceGateExit(aeth);
         }
         catch (IpcNotReadyError)
         {
@@ -325,20 +339,60 @@ public unsafe class TeleportManager
             else if (!_gateRoutes!.TryGetValue(territoryID, out zoneAetherytes) || zoneAetherytes.Count == 0)
                 return null;
         }
-        if (zoneAetherytes.Count == 1) return zoneAetherytes[0];
 
-        var aetheryte = zoneAetherytes[0];
-        var smallestDist = Vector2.Distance(mobPosition, zoneAetherytes[0].Position);
-        for (int i = 1; i < zoneAetherytes.Count; i++)
+        var nearest = NearestOf(zoneAetherytes, mobPosition, null)!.Value;
+        var attuned = ReadAttunedAetherytes();
+        if (attuned == null || attuned.Contains(nearest.AetheryteID)) return nearest;
+
+        var nearestName = AetheryteName(nearest);
+        if (NearestOf(zoneAetherytes, mobPosition, attuned) is { } fallback)
         {
-            var tempDist = Vector2.Distance(mobPosition, zoneAetherytes[i].Position);
-            if (tempDist < smallestDist)
-            {
-                smallestDist = tempDist;
-                aetheryte = zoneAetherytes[i];
-            }
+            var fallbackName = AetheryteName(fallback);
+            PluginLog.Information($"[傳送] 最近的乙太之光 {nearest.AetheryteID}（{nearestName}）還沒共鳴，改用已共鳴的 {fallback.AetheryteID}（{fallbackName}）。");
+            Plugin.ChatGui.Print(string.Format(GuiResources.HuntTrainGuiText["AetheryteNotAttunedFallback"], nearestName, fallbackName));
+            return fallback;
         }
-        return aetheryte;
+        PluginLog.Information($"[傳送] 區域 {territoryID} 的乙太之光都還沒共鳴，照舊用最近的 {nearest.AetheryteID}（{nearestName}）。");
+        Plugin.ChatGui.PrintError(string.Format(GuiResources.HuntTrainGuiText["AetheryteNoneAttuned"], nearestName));
+        return nearest;
+    }
+
+    private static AetheryteData? NearestOf(List<AetheryteData> candidates, Vector2 position, HashSet<uint>? onlyThese)
+    {
+        AetheryteData? best = null;
+        var bestDist = float.MaxValue;
+        foreach (var a in candidates)
+        {
+            if (onlyThese != null && !onlyThese.Contains(a.AetheryteID)) continue;
+            var dist = Vector2.Distance(position, a.Position);
+            if (best != null && dist >= bestDist) continue;
+            best = a;
+            bestDist = dist;
+        }
+        return best;
+    }
+
+    // 傳送清單＝Lifestream 傳送前比對的同一份（不在清單上它會拒絕）。讀不到或是空的＝不知道，回 null 讓呼叫端照舊。
+    private HashSet<uint>? ReadAttunedAetherytes()
+    {
+        try
+        {
+            var set = new HashSet<uint>();
+            foreach (var entry in _aetheryteList) set.Add(entry.AetheryteId);
+            return set.Count > 0 ? set : null;
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Information($"[傳送] 讀不到傳送清單，不判斷共鳴：{ex.GetType().Name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static string AetheryteName(AetheryteData a)
+    {
+        if (!string.IsNullOrEmpty(a.MainName)) return a.MainName;
+        var name = MapHelpers.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Aetheryte>().GetRowOrDefault(a.AetheryteID)?.PlaceName.ValueNullable?.Name.ToString();
+        return string.IsNullOrEmpty(name) ? a.AetheryteID.ToString() : name;
     }
 
     private void NotifyLegacyFallback(uint territoryId)

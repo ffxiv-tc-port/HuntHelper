@@ -14,7 +14,8 @@
 		"NewExpansionPromptMessage": "是否提交找到的刷新点，协助制作 **INSERT EXPANSION NAME HERE** 的狩猎地图图片？\n（这是 HuntHelper 的提示哦）",
 		"NewExpansionPromptYesButton": "是，不要再显示这个消息",
 		"NewExpansionPromptNoButton": "否 :(，不要再显示这个消息",
-		"NewExpansionPromptInfo": "你可以在主地图界面的设置中选择加入或退出。"
+		"NewExpansionPromptInfo": "你可以在主地图界面的设置中选择加入或退出。",
+		"/hhl helpmessage": "打开狩猎记录窗口"
 	},
 	"Map": {
 		"ErrorLoadingDataMessage": "加载数据错误",
@@ -224,7 +225,9 @@
 		"UpdateLastSeenCheckboxToolTip": "导入新怪并上传上次发现的时间，如果可用的话。",
 		"ShowMapName": "显示地图名称",
 		"CosmeticTreeNode": "外观",
-		"IPCTreeNode": "IPC 相关"
+		"IPCTreeNode": "IPC 相关",
+		"AetheryteNotAttunedFallback": "最近的以太之光「{0}」尚未共鸣，改为传送到已共鸣的「{1}」。",
+		"AetheryteNoneAttuned": "该区域的以太之光都尚未共鸣，照旧选择最近的「{0}」（可能无法传送）。"
 	},
 
 	"SpawnPointFinder": {
@@ -266,6 +269,48 @@
 		"FateOpenMapToolTip": "点击 FATE 可在地图上查看。",
 		"FateUpcomingMessage": "即将出现或需要触发 - 若未及时触发可能会失败",
 		"FatesHeader": "FATE"
+	},
+	"History": {
+		"WindowTitle": "狩猎记录",
+		"OpenButton": "狩猎记录",
+		"OpenButtonToolTip": "打开狩猎记录窗口（/hhl）：列出最近看到过的狩猎怪物。",
+		"Recording": "记录中",
+		"RecordingToolTip": "只记录自己在附近看到的狩猎怪物（狩猎地图打开或后台扫描开启时）。\n只保存在内存中，重新加载插件即清空，不会发送任何数据。",
+		"NotRecording": "目前没有在记录",
+		"NotRecordingToolTip": "狩猎地图未打开（或已折叠），后台扫描也未开启或已暂停。\n打开狩猎地图（/hh），或在地图选项勾选后台扫描，即可开始记录。",
+		"ClearButton": "清除",
+		"SettingsHeader": "显示时间设置",
+		"UsageToolTip": "左键点击一行：在地图上标记并打开地图。\n右键点击一行：输出到聊天栏、传送、移除。\n已击杀的行以灰色显示。",
+		"TabAll": "全部",
+		"Empty": "没有记录。",
+		"ColName": "名称",
+		"ColLocation": "地点",
+		"ColWorld": "服务器",
+		"ColHp": "HP",
+		"ColStatus": "状态",
+		"ColLastSeen": "上次看到",
+		"ColKilled": "击杀",
+		"HpLastKnownToolTip": "上次看到时的 HP；离开范围后不会更新。",
+		"StatusKilled": "已击杀",
+		"StatusAlive": "存活",
+		"StatusOutOfRange": "不在范围",
+		"StatusOutOfRangeToolTip": "已离开扫描范围，无法得知现在是否还活着。",
+		"KilledUnknownToolTip": "未知：没有看到它被击杀（离开范围或未记录时被击倒的不会记录）。",
+		"MenuPrintToChat": "输出到聊天栏（只有自己看得到）",
+		"MenuTeleport": "传送到最近的以太之光",
+		"MenuTeleportOtherWorldToolTip": "这条记录不在当前所在的服务器，无法传送。",
+		"MenuRemove": "移除",
+		"AliveMinutes": "存活显示（S／A，分钟）",
+		"AliveMinutesToolTip": "存活中的 S／A 级怪物在最后一次看到后显示多久。",
+		"AliveMinutesB": "存活显示（B，分钟）",
+		"AliveMinutesBToolTip": "存活中的 B 级怪物在最后一次看到后显示多久。",
+		"DeadMinutes": "击杀后显示（分钟）",
+		"DeadMinutesToolTip": "看到被击杀后显示多久。\nB 级很快就会重新出现，击杀后最多只显示 5 秒。",
+		"SecondsAgo": "{0} 秒前",
+		"MinutesAgo": "{0} 分前",
+		"HoursAgo": "{0} 小时 {1} 分前",
+		"Unknown": "未知",
+		"SeenDetailsToolTip": "首次发现：{0}\n上次看到：{1}\n上次满血：{2}"
 	}
 	
 }

@@ -87,6 +87,10 @@ namespace HuntHelper
         // false = 沿用原本從 HuntHelper-Resources 下載的「The Hunt」標註圖。
         public bool UseGameMapTexture { get; set; } = true;
         public bool EnableBackgroundScan { get; set; } = false;
+        // 狩獵紀錄的衰退秒數（存活中 S／A、存活中 B、擊殺後），出廠值照 Sonar。
+        public int HuntHistoryAliveSeconds { get; set; } = 3600;
+        public int HuntHistoryAliveSecondsB { get; set; } = 300;
+        public int HuntHistoryDeadSeconds { get; set; } = 300;
         public bool ShowOptionsWindow { get; set; } = false;
         public bool DisplayA { get; set; } = true;
         public bool DisplayB { get; set; } = true;
